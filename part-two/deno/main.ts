@@ -85,7 +85,7 @@ interface Link {
 }
 
 const MAX_HEAD = 65536;
-const MAX_DRAIN = 4096;
+const READ_STEP = 4096;
 const REDIRECTS = [301, 302, 303, 307, 308];
 
 function bareHost(url: URL): string {
@@ -102,10 +102,17 @@ function parseTarget(text: string, base?: URL): URL {
   return url;
 }
 
+function sameIp6(entry: string, host: string, port: number): boolean {
+  const [, name, only] = /^\[([^\]]+)\](?::(\d+))?$/u.exec(entry) ?? [];
+  if (!name || only !== undefined && Number(only) !== port || !URL.canParse(`http://[${name}]`)) return false;
+  return bareHost(new URL(`http://[${name}]`)) === host;
+}
+
 function exempt(list: string, host: string, port: number): boolean {
   return list.toLowerCase().split(",").some((raw) => {
     let name = raw.trim();
     if (name === "*") return true;
+    if (name.startsWith("[")) return sameIp6(name, host, port);
     const colon = name.lastIndexOf(":");
     if (colon > 0 && name.indexOf(":") === colon) {
       if (Number(name.slice(colon + 1)) !== port) return false;
@@ -121,32 +128,24 @@ function proxyFor(url: URL): URL | undefined {
   const raw = setting(url.protocol === "https:" ? "https_proxy" : "http_proxy") || setting("all_proxy");
   if (!raw) return undefined;
   const host = bareHost(url);
-  const parts = host.split(".");
-  if (host === "localhost" || host === "::1" || (parts.length === 4 && parts[0] === "127")) return undefined;
+  if (host === "localhost" || host === "::1" || /^127(?:\.\d+){3}$/u.test(host)) return undefined;
   if (exempt(setting("no_proxy"), host, portOf(url))) return undefined;
   const proxy = parseTarget(raw.includes("://") ? raw : `http://${raw}`);
   if (proxy.protocol !== "http:") throw new Error("An https proxy is not supported");
   return proxy;
 }
 
-function parseHead(text: string): (Reply & { bodyAt: number; length: number; chunked: boolean }) | undefined {
+function parseHead(text: string): (Reply & { bodyAt: number }) | undefined {
   const end = text.indexOf("\r\n\r\n");
   if (end < 0) {
     if (text.length > MAX_HEAD) throw new Error("Response head is too large");
     return undefined;
   }
   const lines = text.slice(0, end).split("\r\n");
-  const status = Number(lines[0]?.slice(9, 12));
-  if (!text.startsWith("HTTP/1.") || !(status >= 100)) throw new Error("Response is not HTTP/1");
-  const head = { status, location: "", bodyAt: end + 4, length: -1, chunked: false };
-  for (const line of lines) {
-    const colon = line.indexOf(":");
-    const name = line.slice(0, colon).toLowerCase();
-    if (name === "location") head.location = line.slice(colon + 1).trim();
-    else if (name === "content-length") head.length = Number(line.slice(colon + 1));
-    else if (name === "transfer-encoding") head.chunked = true;
-  }
-  return head;
+  const status = Number(/^HTTP\/1\.[01] ([1-5]\d\d)(?: |$)/u.exec(lines[0] ?? "")?.[1] ?? 0);
+  if (status === 0 || status === 101) throw new Error("Response is not HTTP/1");
+  const place = lines.find((line) => /^location:/iu.test(line));
+  return { status, location: place?.slice(place.indexOf(":") + 1).trim() ?? "", bodyAt: end + 4 };
 }
 
 async function exchange(link: Link, request: string, tunnel: boolean): Promise<Reply> {
@@ -158,15 +157,10 @@ async function exchange(link: Link, request: string, tunnel: boolean): Promise<R
       inbox = inbox.slice(head.bodyAt);
       head = parseHead(inbox);
     }
-    if (head) {
-      const size = inbox.length - head.bodyAt;
-      if (tunnel || size >= MAX_DRAIN || head.status === 204 || head.status === 304) return head;
-      if (head.chunked ? inbox.endsWith("0\r\n\r\n") : head.length >= 0 && size >= head.length) return head;
-    }
-    const chunk = await link.receive(tunnel ? 1 : MAX_DRAIN);
-    if (chunk) inbox += chunk;
-    else if (head) return head;
-    else throw new Error("Connection closed before a response");
+    if (head) return head;
+    const chunk = await link.receive(tunnel ? 1 : READ_STEP);
+    if (!chunk) throw new Error("Connection closed before a response");
+    inbox += chunk;
   }
 }
 
@@ -189,7 +183,7 @@ function byteLength(text: string): number {
 
 class Wire implements Link {
   private socket: Deno.TcpConn | Deno.TlsConn | undefined;
-  private readonly room = new Uint8Array(MAX_DRAIN);
+  private readonly room = new Uint8Array(READ_STEP);
   private closed = false;
 
   async dial(hostname: string, port: number): Promise<void> {

@@ -6,6 +6,7 @@ priv const RTLD_LAZY_LOCAL: i32 = 5
 priv const CERT_TABLE: u32 = 0x80001000
 priv const CERT_HEADER: u64 = 60
 priv const MAX_DER: u64 = 1048576
+priv const MAX_CERTS: u64 = 4096
 priv const NO_SETTINGS: i32 = -25263
 priv const NOT_FOUND: i32 = -25300
 
@@ -13,11 +14,13 @@ priv const NOT_FOUND: i32 = -25300
 @derive(Eq, Show, Copy)
 pub struct Unsure {}
 
+@target(os: "macos")
 priv shareable extern service Mac {
     fn dlopen(path: std.ffi.CStr, flags: i32) -> u64 = "dlopen"
     fn dlsym(handle: u64, name: std.ffi.CStr) -> u64 = "dlsym"
     fn copy_out(@ptr mut dst: [u8], src: u64, n: u64) -> u64 = "memcpy"
     @indirect fn list(fp: u64, domain: u32, mut out: u64) -> i32
+    @indirect fn zero(fp: u64) -> u64
     @indirect fn one(fp: u64, a: u64) -> u64
     @indirect fn two(fp: u64, a: u64, b: u64) -> u64
     @indirect fn drop(fp: u64, a: u64)
@@ -50,30 +53,60 @@ pub fn keychain_certs(raw: [u8]) -> Vec<Vec<u8>> fails { Unsure } {
     out
 }
 
-/// The SHA-1 names of the roots that macOS trusts with no extra condition. Any key that this
-/// loader does not know makes it unsure.
-pub fn plain_roots(plist: str) -> std.Map<str, bool> fails { Unsure } {
-    if !plist.starts_with("<?xml") { fail Unsure {} }
+priv const LIST_START: str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>trustList</key>\n\t<dict>\n"
+priv const LIST_END: str = "\t</dict>\n\t<key>trustVersion</key>\n\t<integer>1</integer>\n</dict>\n</plist>\n"
+priv const ENTRY: [str; 5] = [
+    "\t\t<key>"
+    "</key>\n\t\t<dict>\n\t\t\t<key>issuerName</key>\n\t\t\t<data>\n"
+    "</data>\n\t\t\t<key>modDate</key>\n\t\t\t<date>"
+    "</date>\n\t\t\t<key>serialNumber</key>\n\t\t\t<data>\n"
+    "</data>\n\t\t</dict>\n"
+]
+
+/// Moves `at` past `piece` when that exact text comes next.
+priv fn passed(raw: [u8], mut at: u64, piece: str) -> bool {
+    let end = at + piece.len()
+    if end > raw.len() || !std.bytes.eq(raw[at..end], piece) { return false }
+    at = end
+    true
+}
+
+/// Moves `at` past the text of one value and returns that text.
+priv fn value(raw: [u8], mut at: u64) -> [u8] from { raw } {
+    let start = at
+    while at < raw.len() && raw[at] != '<' && raw[at] != '&' { at += 1 }
+    raw[start..at]
+}
+
+priv fn is_name(text: [u8]) -> bool {
+    if text.len() != 40 { return false }
+    for b in text { if !(b >= '0' && b <= '9') && !(b >= 'A' && b <= 'F') { return false } }
+    true
+}
+
+/// The SHA-1 names of the roots that macOS trusts with no extra condition. The file must have
+/// the exact layout that this loader knows, from the first byte to the last.
+pub fn plain_roots(raw: [u8]) -> std.Map<str, bool> fails { Unsure } {
     let out: std.Map<str, bool> = std.Map.new()
     let at: u64 = 0
-    loop {
-        let open = try { std.text.find_from(plist, "<key>", at)? } catch { NotFound {} => break }
-        let end = try { std.text.find_from(plist, "</key>", open)? } catch { _ => fail Unsure {} }
-        let key = plist[(open + 5)..end]
-        match key {
-            "issuerName" | "modDate" | "serialNumber" | "trustList" | "trustVersion" => ()
-            _ => {
-                if key.len() != 40 { fail Unsure {} }
-                out.insert(key.clone(), true)
-            }
+    if !passed(raw, mut at, LIST_START) { fail Unsure {} }
+    while passed(raw, mut at, ENTRY[0]) {
+        let name = value(raw, mut at)
+        if !is_name(name) { fail Unsure {} }
+        for i in 1..ENTRY.len() {
+            if !passed(raw, mut at, ENTRY[i]) { fail Unsure {} }
+            if i + 1 < ENTRY.len() { let _ = value(raw, mut at) }
         }
-        at = end
+        let key = std.text.from_utf8_lossy(name)
+        if out.contains(key) { fail Unsure {} }
+        out.insert(key, true)
     }
-    if out.is_empty() { fail Unsure {} }
+    if out.is_empty() || !passed(raw, mut at, LIST_END) || at != raw.len() { fail Unsure {} }
     out
 }
 
 priv fn symbol(lib: u64, name: std.ffi.CStr) -> u64 needs { Mac } fails { Unsure } {
+    if !(std.os.target() is .MacOs) { fail Unsure {} }
     let found = Mac.dlsym(lib, name)
     if found == 0 { fail Unsure {} }
     found
@@ -81,6 +114,7 @@ priv fn symbol(lib: u64, name: std.ffi.CStr) -> u64 needs { Mac } fails { Unsure
 
 /// Certificates that the user (domain 0) or an administrator (domain 1) gave their own settings.
 priv fn overridden() -> Vec<Vec<u8>> needs { Mac } fails { Unsure } {
+    if !(std.os.target() is .MacOs) { fail Unsure {} }
     let sec = Mac.dlopen(c"/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY_LOCAL)
     let cf = Mac.dlopen(c"/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", RTLD_LAZY_LOCAL)
     if sec == 0 || cf == 0 { fail Unsure {} }
@@ -91,6 +125,10 @@ priv fn overridden() -> Vec<Vec<u8>> needs { Mac } fails { Unsure } {
     let item = symbol(cf, c"CFArrayGetValueAtIndex")?
     let length = symbol(cf, c"CFDataGetLength")?
     let bytes = symbol(cf, c"CFDataGetBytePtr")?
+    let kind = symbol(cf, c"CFGetTypeID")?
+    let array_kind = Mac.zero(symbol(cf, c"CFArrayGetTypeID")?)
+    let data_kind = Mac.zero(symbol(cf, c"CFDataGetTypeID")?)
+    let cert_kind = Mac.zero(symbol(sec, c"SecCertificateGetTypeID")?)
     let out: Vec<Vec<u8>> = []
     for domain in [0u32, 1u32] {
         let certs: u64 = 0
@@ -98,14 +136,21 @@ priv fn overridden() -> Vec<Vec<u8>> needs { Mac } fails { Unsure } {
         if status == NO_SETTINGS || status == NOT_FOUND { continue }
         if status != 0 || certs == 0 { fail Unsure {} }
         defer { Mac.drop(release, certs) }
-        for i in 0..Mac.one(count, certs) {
-            let der = Mac.one(data, Mac.two(item, certs, i))
+        if Mac.one(kind, certs) != array_kind { fail Unsure {} }
+        let total = Mac.one(count, certs)
+        if total > MAX_CERTS { fail Unsure {} }
+        for i in 0..total {
+            let cert = Mac.two(item, certs, i)
+            if cert == 0 || Mac.one(kind, cert) != cert_kind { fail Unsure {} }
+            let der = Mac.one(data, cert)
             if der == 0 { fail Unsure {} }
             defer { Mac.drop(release, der) }
+            if Mac.one(kind, der) != data_kind { fail Unsure {} }
             let size = Mac.one(length, der)
-            if size == 0 || size > MAX_DER { fail Unsure {} }
+            let from = Mac.one(bytes, der)
+            if size == 0 || size > MAX_DER || from == 0 { fail Unsure {} }
             let copy: Vec<u8> = std.Vec.filled(size, 0u8)
-            let _ = Mac.copy_out(mut copy, Mac.one(bytes, der), size)
+            let _ = Mac.copy_out(mut copy, from, size)
             out.push(copy)
         }
     }
@@ -117,8 +162,8 @@ priv fn overridden() -> Vec<Vec<u8>> needs { Mac } fails { Unsure } {
 pub fn quick_roots() -> tls.TrustStore needs { std.sys.Fs, Mac } fails { Unsure } {
     if !(std.os.target() is .MacOs) { fail Unsure {} }
     let raw = try { std.sys.Fs.read(KEYCHAIN)? } catch { _ => fail Unsure {} }
-    let text = try { std.sys.Fs.read_text(SETTINGS)? } catch { _ => fail Unsure {} }
-    let trusted = plain_roots(text)?
+    let list = try { std.sys.Fs.read(SETTINGS)? } catch { _ => fail Unsure {} }
+    let trusted = plain_roots(list.view_of())?
     let certs: Vec<Vec<u8>> = []
     for der in keychain_certs(raw.view_of())? {
         if trusted.contains(std.enc.hex_str_in(std.crypto.sha1(der.view_of()), .Upper)) { certs.push(der.clone()) }

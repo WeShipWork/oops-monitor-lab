@@ -2,7 +2,6 @@ namespace monitor
 
 pub const VERSION: str = "0.2.0"
 priv const MAX_HEAD: u64 = 65536
-priv const MAX_DRAIN: u64 = 4096
 priv const READ_STEP: u64 = 16384
 
 bundle Web = { std.sys.Net, std.sys.Dns, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.TlsRoots, std.sys.Fs, std.os.Libc, Mac, std.tasks.Tasks }
@@ -37,68 +36,43 @@ pub struct Client { priv roots: Option<tls.TrustStore>, priv quick: bool }
 
 pub fn Client.new() -> Client { Client { roots: .None, quick: false } }
 
-priv struct Head {
-    reply: Reply
-    body_at: u64
-    length: Option<u64>
-    chunked: bool
+@derive(Copy)
+priv struct Reading { scan: u64 = 0, interim: u8 = 0 }
+
+priv fn location(raw: [u8], h: http.ReplyHeadSpan) -> Option<str> fails { Fault } {
+    let lines = std.bytes.Span { off: h.head_start.to_u32(), len: (h.head_end - h.head_start).to_u32() }
+    let value = try { http.header_in(raw, lines, "location")? } catch { NotFound {} => return .None }
+    let start = value.off.to_u64()
+    let v = try { std.bytes.to_str(raw[start..(start + value.len.to_u64())])? } catch { _ => fail Fault.Failed("a redirect has a bad Location") }
+    .Some(v)
 }
 
-priv fn header_value(line: str, name: str) -> Option<str> {
-    if line.len() <= name.len() { return .None }
-    let bytes: [u8] = line
-    if bytes[name.len()] != ':' || !std.text.eq_ignore_ascii_case(line[0..name.len()], name) { return .None }
-    .Some(line[(name.len() + 1)..line.len()].trim())
-}
-
-/// Reads one response head, or `.None` until it is complete.
-pub fn parse_head(raw: [u8]) -> Option<Head> fails { Fault } {
-    let end: u64 = 0
-    while end + 4 <= raw.len() && !(raw[end] == '\r' && raw[end + 1] == '\n' && raw[end + 2] == '\r' && raw[end + 3] == '\n') { end += 1 }
-    if end + 4 > raw.len() {
-        if raw.len() > MAX_HEAD { fail Fault.Failed("response head is too large") }
-        return .None
-    }
-    let source = std.bytes.Bytes.new()
-    source.push_bytes(raw[0..end])
-    let lines = std.bytes.Bytes.into_str_lossy(move source).split("\r\n")
-    let first = lines[0].clone()
-    if first.len() < 12 || !first.starts_with("HTTP/1.") { fail Fault.Failed("response is not HTTP/1") }
-    let status = std.num.parse_u64(first[9..12]) ?? 0
-    if status < 100 || status > 599 { fail Fault.Failed("response has a bad status") }
-    let head = Head { reply: Reply { status: status.to_u16(), location: .None }, body_at: end + 4, length: .None, chunked: false }
-    for i in 1..lines.len() {
-        let line = lines[i].clone()
-        if header_value(line, "location") is .Some(v) { head.reply.location = .Some(v.clone()) }
-        if header_value(line, "content-length") is .Some(v) { head.length = .Some(std.num.parse_u64(v) ?? 0) }
-        if header_value(line, "transfer-encoding") is .Some(_) { head.chunked = true }
-    }
-    .Some(head)
-}
-
-priv fn drained(head: Head, raw: [u8]) -> bool {
-    let got = raw.len() - head.body_at
-    if got >= MAX_DRAIN || head.reply.status == 204 || head.reply.status == 304 { return true }
-    if head.chunked { return got >= 5 && raw[(raw.len() - 5)..raw.len()] == [48u8, 13u8, 10u8, 13u8, 10u8] }
-    if head.length is .Some(n) { got >= n } else { false }
-}
-
-/// A complete response in `inbox`, after interim `1xx` ones are dropped.
-priv fn finished(mut inbox: std.bytes.Bytes, tunnel: bool) -> Option<Reply> fails { Fault } {
-    while parse_head(inbox.view_of())? is .Some(head) {
-        if head.reply.status < 200 {
-            inbox.consume(head.body_at)
-        } else {
-            return if tunnel || drained(head, inbox.view_of()) { .Some(head.reply) } else { .None }
+/// The final response head, after interim `1xx` ones are dropped. The body is never needed.
+priv fn finished(mut inbox: std.bytes.Bytes, mut reading: Reading) -> Option<Reply> fails { Fault } {
+    loop {
+        let end = try { http.scan_head(inbox.view_of(), mut reading.scan)? } catch {
+            NotFound {} => {
+                if inbox.len() >= MAX_HEAD { fail Fault.Failed("response head is too large") }
+                return .None
+            }
         }
+        if end > MAX_HEAD { fail Fault.Failed("response head is too large") }
+        let h = try { http.parse_reply_head_span(inbox.view_of()[0..end], false)? } catch {
+            _ => fail Fault.Failed("bad HTTP/1 response")
+        }
+        if h.status >= 200 {
+            let place: Option<str> = if http.is_redirect(h.status) { location(inbox.view_of(), h)? } else { .None }
+            return .Some(Reply { status: h.status, location: place })
+        }
+        if h.status == 101 || reading.interim == 8 { fail Fault.Failed("unexpected informational response") }
+        inbox.consume(h.body_start)
+        reading.scan = 0
+        reading.interim += 1
     }
-    .None
 }
 
-/// The response when the stream stops early: the status counts once the head has arrived.
-priv fn cut_short(inbox: std.bytes.Bytes, why: Fault) -> Reply fails { Fault } {
-    if parse_head(inbox.view_of())? is .Some(head) { return head.reply }
-    fail why.clone()
+priv fn check_time(deadline: u64) needs { std.sys.Clock } fails { Fault } {
+    if std.sys.Clock.now() >= deadline { fail Fault.Timeout }
 }
 
 /// Waits until `raw` is ready for `events`, or fails at `deadline`.
@@ -110,7 +84,7 @@ priv fn await_ready(raw: i32, events: i16, deadline: u64) needs { std.os.Libc, s
         let ready = try { std.os.Libc.poll(mut batch, std.ffi.CNfds.from_u64(1), left)? } catch {
             std.os.Errno { code } => if code == std.os.EINTR { 0 } else { fail Fault.Failed("poll failed ($code)") }
         }
-        if ready > 0 { return }
+        if ready > 0 { return check_time(deadline)? }
     }
 }
 
@@ -124,6 +98,7 @@ priv fn addresses(host: str) -> Vec<std.sys.IpAddr> needs { std.sys.Dns } fails 
 
 /// Opens a non-blocking socket to the first address that answers.
 priv fn dial(u: Url, deadline: u64) -> std.os.Fd needs { Web } fails { Fault } {
+    check_time(deadline)?
     let last = Fault.Failed("no address for ${u.host}")
     for ip in addresses(u.host)? {
         let now = std.sys.Clock.now()
@@ -156,18 +131,21 @@ priv fn plain_exchange(fd: std.os.Fd, request: std.bytes.Bytes, tunnel: bool, de
     let raw = fd.borrow().raw_fd()
     let sent: u64 = 0
     while sent < request.len() {
+        check_time(deadline)?
         let n = try { std.sys.Net.send_from(fd, request, sent)? } catch { e => if blocked(e) { 0 } else { fail io_fault(e) } }
         sent += n
         if n == 0 { await_ready(raw, std.os.POLLOUT, deadline)? }
     }
     let inbox = std.bytes.Bytes.new()
+    let reading = Reading {}
     loop {
-        if finished(mut inbox, tunnel)? is .Some(reply) { return reply }
-        try { await_ready(raw, std.os.POLLIN, deadline)? } catch { why => return cut_short(inbox, why)? }
+        check_time(deadline)?
+        if finished(mut inbox, mut reading)? is .Some(reply) { return reply }
+        await_ready(raw, std.os.POLLIN, deadline)?
         let got: Option<u64> = try { .Some(std.sys.Net.recv_upto(fd, mut inbox, if tunnel { 1 } else { READ_STEP })?) } catch {
-            e => if blocked(e) { .None } else { return cut_short(inbox, io_fault(e))? }
+            e => if blocked(e) { .None } else { fail io_fault(e) }
         }
-        if got == .Some(0) { return cut_short(inbox, Fault.Failed("connection closed before a response"))? }
+        if got == .Some(0) { fail Fault.Failed("connection closed before a response") }
     }
 }
 
@@ -177,15 +155,32 @@ priv fn tls_fault(e: tls.Error) -> Fault {
 }
 
 /// Completes a TLS handshake that checks the server name and the certificate path.
-priv fn secure(move fd: std.os.Fd, name: tls.ServerName, roots: tls.TrustStore, deadline: u64) -> tls.io.Stream needs { Web } fails { Fault } {
+priv fn secure(move fd: std.os.Fd, name: tls.ServerName, mut cache: Option<tls.TrustStore>, deadline: u64) -> tls.io.Stream needs { Web } fails { Fault } {
     let drawn: Result<Vec<u8>, std.os.Errno> = try { .Ok(std.sys.Random.bytes(32)?) } catch { e => .Err(e) }
-    let .Ok(seed) = drawn else {
+    let .Ok(seed) = move drawn else {
         std.sys.Net.close_quiet(move fd)
         fail Fault.Failed("no random bytes")
     }
-    let config = tls.ClientConfig { server_name: name.clone(), roots: roots.clone(), alpn: ["http/1.1"] }
+    if seed.len() != 32 {
+        seed.zeroize()
+        std.sys.Net.close_quiet(move fd)
+        fail Fault.Failed("expected 32 random bytes")
+    }
+    let .Some(roots) = cache.take() else {
+        seed.zeroize()
+        std.sys.Net.close_quiet(move fd)
+        fail Fault.Failed("missing trust roots")
+    }
+    let config = tls.ClientConfig { server_name: name.clone(), roots: move roots, alpn: ["http/1.1"] }
     let start = tls.TlsHandshake.client(config, tls.array32(seed), std.sys.Clock.wall())
+    cache = .Some(move config.roots)
+    seed.zeroize()
     loop (hs: tls.TlsHandshake = start, wire: tls.io.Wire = tls.io.Wire.new(move fd)) {
+        if std.sys.Clock.now() >= deadline {
+            let _ = hs.abort()
+            wire.close()
+            fail Fault.Timeout
+        }
         let step = try { wire.step_client_handshake(move hs)? } catch {
             e => {
                 let _ = wire.flush()
@@ -196,6 +191,10 @@ priv fn secure(move fd: std.os.Fd, name: tls.ServerName, roots: tls.TrustStore, 
         match move step {
             .Established { session, peer } => {
                 let stream = tls.io.Stream.from_session(move wire, move session, peer.alpn)
+                if std.sys.Clock.now() >= deadline {
+                    stream.close()
+                    fail Fault.Timeout
+                }
                 if stream.flush() is .Failed(error) {
                     stream.close()
                     fail tls_fault(error)
@@ -218,6 +217,7 @@ priv fn secure(move fd: std.os.Fd, name: tls.ServerName, roots: tls.TrustStore, 
 /// Sends what the handshake queued, then reads until one full record is here.
 priv fn shake(mut wire: tls.io.Wire, deadline: u64) needs { Web } fails { Fault } {
     loop {
+        check_time(deadline)?
         let sent = match wire.drain() {
             .Ok(done) => done
             .Err(error) => fail tls_fault(error)
@@ -235,7 +235,7 @@ priv fn shake(mut wire: tls.io.Wire, deadline: u64) needs { Web } fails { Fault 
 priv enum Turn { Again, Wait { events: i16 }, Done { reply: Reply }, Stop { why: Fault } }
 
 /// One write or read on a TLS stream.
-priv fn secure_turn(flow: tls.io.Flow, mut sent: u64, total: u64, mut inbox: std.bytes.Bytes, flushing: bool) -> Turn {
+priv fn secure_turn(flow: tls.io.Flow, mut sent: u64, total: u64, mut inbox: std.bytes.Bytes, mut reading: Reading, flushing: bool) -> Turn {
     if sent < total {
         return match flow {
             .Moved(n) => {
@@ -248,7 +248,7 @@ priv fn secure_turn(flow: tls.io.Flow, mut sent: u64, total: u64, mut inbox: std
         }
     }
     match flow {
-        .Moved(_) => match (try finished(mut inbox, false)) {
+        .Moved(_) => match (try finished(mut inbox, mut reading)) {
             .Ok(reply) => if reply is .Some(r) { Turn.Done(r) } else { Turn.Again }
             .Err(why) => Turn.Stop(why)
         }
@@ -261,11 +261,16 @@ priv fn secure_turn(flow: tls.io.Flow, mut sent: u64, total: u64, mut inbox: std
 /// Sends `request` on a TLS stream, reads the response, and closes the stream.
 priv fn secure_exchange(move stream: tls.io.Stream, request: std.bytes.Bytes, deadline: u64) -> Reply needs { Web } fails { Fault } {
     let inbox = std.bytes.Bytes.new()
+    let reading = Reading {}
     let sent: u64 = 0
     let total = request.len()
     loop (s: tls.io.Stream = stream) {
+        if std.sys.Clock.now() >= deadline {
+            s.close()
+            fail Fault.Timeout
+        }
         let (next, flow) = if sent < total { s.write(request.view_of()[sent..total]) } else { s.read(mut inbox) }
-        let turn = secure_turn(flow, mut sent, total, mut inbox, next.wants_write())
+        let turn = secure_turn(flow, mut sent, total, mut inbox, mut reading, next.wants_write())
         let settled: Turn = match turn {
             .Wait(events) => match (try await_ready(next.borrow_fd().raw_fd(), events, deadline)) {
                 .Ok(_) => Turn.Again
@@ -275,12 +280,12 @@ priv fn secure_exchange(move stream: tls.io.Stream, request: std.bytes.Bytes, de
         }
         match settled {
             .Done(reply) => {
-                next.close()
+                let _ = next.shutdown_write().close()
                 return reply
             }
             .Stop(why) => {
                 next.close()
-                return cut_short(inbox, why)?
+                fail why
             }
             _ => continue(next)
         }
@@ -296,7 +301,14 @@ priv fn setting(upper: str, lower: str) -> Option<str> needs { std.sys.Env } {
 priv fn proxy_for(u: Url) -> Option<Url> needs { std.sys.Env } fails { Fault } {
     let chosen = if u.secure { setting("HTTPS_PROXY", "https_proxy") } else { setting("HTTP_PROXY", "http_proxy") }
     let .Some(text) = chosen else { return .None }
-    if u.host == "localhost" || u.host == "::1" || u.host.starts_with("127.") { return .None }
+    if std.text.eq_ignore_ascii_case(u.host, "localhost") { return .None }
+    if (try std.sys.IpAddr.parse(u.host)) is .Ok(ip) {
+        let local = match ip {
+            .V4(a) => a.bits() >> 24 == 127
+            .V6(a) => a == std.sys.Ipv6Addr.LOCALHOST
+        }
+        if local { return .None }
+    }
     if proxy_exempt(setting("NO_PROXY", "no_proxy") ?? "", u) { return .None }
     let full = if text.contains("://") { text } else { "http://$text" }
     let proxy = try { Url.parse(full)? } catch { BadUrl { .. } => fail Fault.Failed("the proxy URL is not usable") }
@@ -346,8 +358,11 @@ priv fn Client.attempt(mut c: Client, u: Url, body: Option<std.bytes.Bytes>, dea
             fail why
         }
         .Ok(name) => {
-            let roots = c.roots ?? tls.TrustStore.new()
-            let stream = secure(move fd, name, roots, deadline)?
+            if std.sys.Clock.now() >= deadline {
+                std.sys.Net.close_quiet(move fd)
+                fail Fault.Timeout
+            }
+            let stream = secure(move fd, name, mut c.roots, deadline)?
             secure_exchange(move stream, request_bytes(u, body, false), deadline)?
         }
     }
@@ -376,6 +391,7 @@ priv fn Client.prepare_tls(mut c: Client, fd: std.os.Fd, u: Url, tunnel: bool, d
         let reply = plain_exchange(fd, open, true, deadline)?
         if !reply.ok() { fail Fault.Failed("the proxy refused the tunnel (HTTP ${reply.status})") }
     }
+    check_time(deadline)?
     if c.roots is .None {
         c.roots = .Some(full_roots()?)
     }
@@ -386,7 +402,7 @@ priv fn Client.prepare_tls(mut c: Client, fd: std.os.Fd, u: Url, tunnel: bool, d
 pub fn Client.check(mut c: Client, first: Url, deadline: u64) -> Reply needs { Web } fails { Fault } {
     loop (u: Url = first.clone(), hops: u64 = 0) {
         let reply = c.once(u, .None, deadline)?
-        let moved = reply.status == 301 || reply.status == 302 || reply.status == 303 || reply.status == 307 || reply.status == 308
+        let moved = http.is_redirect(reply.status)
         let .Some(place) = reply.location.clone() else { return reply }
         if !moved { return reply }
         if hops == 10 { fail Fault.Failed("stopped after 10 redirects") }

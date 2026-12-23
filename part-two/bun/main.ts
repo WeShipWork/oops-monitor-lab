@@ -77,8 +77,17 @@ function resolveTarget(url: string, token: string, origin: string): string {
   return `${base}/ping/${encodeURIComponent(token)}`;
 }
 
+function keepLoopbackDirect(): void {
+  const { env } = Bun;
+  if (!env.http_proxy && !env.HTTP_PROXY && !env.https_proxy && !env.HTTPS_PROXY) return;
+  const direct = "localhost,127.0.0.1,[::1]";
+  const listed = env.no_proxy || env.NO_PROXY;
+  if (!listed?.endsWith(direct)) env.no_proxy = env.NO_PROXY = listed ? `${listed},${direct}` : direct;
+}
+
 async function request(url: string, timeoutMs: number, body?: string): Promise<boolean> {
   try {
+    keepLoopbackDirect();
     const response = await fetch(url, {
       decompress: false,
       method: body ? "POST" : "GET",

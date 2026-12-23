@@ -31,31 +31,13 @@ priv fn index_of_any(text: str, wanted: str) -> u64 {
 pub fn Url.parse(text: str) -> Url fails { BadUrl } {
     let bytes: [u8] = text
     for b in bytes { if b <= 32 || b == 127 || b == 92 { fail BadUrl { text: text.clone() } } }
-    let split = index_of_any(text, ":")
-    if split + 3 > text.len() || text[split..(split + 3)] != "://" { fail BadUrl { text: text.clone() } }
-    let secure = std.text.eq_ignore_ascii_case(text[0..split], "https")
-    if !secure && !std.text.eq_ignore_ascii_case(text[0..split], "http") { fail BadUrl { text: text.clone() } }
-    let rest = text[(split + 3)..text.len()]
-    let end = index_of_any(rest, "/?#")
-    let authority = rest[0..end]
-    if authority.is_empty() || authority.contains("@") { fail BadUrl { text: text.clone() } }
-    let default_port: u16 = if secure { 443 } else { 80 }
-    let host_end = if authority.starts_with("[") { index_of_any(authority, "]") + 1 } else { index_of_any(authority, ":") }
-    if host_end > authority.len() || host_end == 0 { fail BadUrl { text: text.clone() } }
-    let after = authority[host_end..authority.len()]
-    let port = if after.is_empty() || after == ":" {
-        default_port
-    } else if after.starts_with(":") {
-        let .Some(p) = port_number(after[1..after.len()]) else { fail BadUrl { text: text.clone() } }
-        p
-    } else {
-        fail BadUrl { text: text.clone() }
-    }
-    let host = if authority.starts_with("[") { authority[1..(host_end - 1)].clone() } else { authority[0..host_end].clone() }
-    let tail = rest[end..rest.len()]
-    let kept = tail[0..index_of_any(tail, "#")]
-    let target = if kept.starts_with("/") { kept.clone() } else { "/$kept" }
-    Url { secure, host, port, target }
+    let parsed = try { http.parse_url(text)? } catch { _ => fail BadUrl { text: text.clone() } }
+    Url.convert(parsed)
+}
+
+priv fn Url.convert(p: http.Url) -> Url {
+    let host = if p.host.starts_with("[") { p.host[1..(p.host.len() - 1)].clone() } else { p.host.clone() }
+    Url { secure: p.scheme is .Https, host, port: p.port, target: p.target.clone() }
 }
 
 /// `host`, with brackets for IPv6.
@@ -76,18 +58,10 @@ pub fn Url.text(u: Url) -> str {
 
 /// Reads a `Location` header against the URL that sent it.
 pub fn Url.follow(base: Url, location: str) -> Url fails { BadUrl } {
-    let scheme = if base.secure { "https" } else { "http" }
-    let site = "$scheme://${base.authority()}"
-    let mark = index_of_any(location, ":/?#")
-    if mark + 3 <= location.len() && location[mark..(mark + 3)] == "://" { return Url.parse(location)? }
-    if location.starts_with("//") { return Url.parse("$scheme:$location")? }
-    if location.starts_with("/") { return Url.parse("$site$location")? }
-    let path = base.target[0..index_of_any(base.target, "?")]
-    if location.starts_with("?") { return Url.parse("$site$path$location")? }
-    let slash = path.len()
-    let bytes: [u8] = path
-    while slash > 0 && bytes[slash - 1] != '/' { slash -= 1 }
-    Url.parse("$site${path[0..slash]}$location")?
+    if location.contains("\\") { fail BadUrl { text: location.clone() } }
+    let from = http.Url { scheme: if base.secure { .Https } else { .Http }, host: base.bracketed(), port: base.port, target: base.target.clone() }
+    let next = try { http.resolve_location(from, location)? } catch { _ => fail BadUrl { text: location.clone() } }
+    Url.convert(next)
 }
 
 /// `{origin}/ping/{token}`, with the token percent-encoded.
@@ -106,6 +80,16 @@ pub fn proxy_exempt(no_proxy: str, u: Url) -> bool {
     for raw in no_proxy.split(",") {
         let entry = raw.trim()
         if entry == "*" { return true }
+        if entry.starts_with("[") {
+            let end = index_of_any(entry, "]")
+            if end >= entry.len() { continue }
+            let suffix = entry[(end + 1)..entry.len()]
+            if !suffix.is_empty() && (!suffix.starts_with(":") || port_number(suffix[1..suffix.len()]) != .Some(u.port)) { continue }
+            if (try std.sys.Ipv6Addr.parse(entry[1..end])) is .Ok(needle) {
+                if (try std.sys.Ipv6Addr.parse(u.host)) is .Ok(h) && needle == h { return true }
+            }
+            continue
+        }
         let colon = index_of_any(entry, ":")
         let has_port = colon < entry.len() && port_number(entry[(colon + 1)..entry.len()]) is .Some(_)
         if has_port && port_number(entry[(colon + 1)..entry.len()]) != .Some(u.port) { continue }

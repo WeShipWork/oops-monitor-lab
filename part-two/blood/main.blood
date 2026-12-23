@@ -31,6 +31,7 @@ pub struct Options {
     pub argv: Vec<str> = []
 }
 
+priv const F_GETFD: i32 = 1
 priv const MAX_MS: u64 = 1000000000000
 
 priv fn positive(raw: str, name: str) -> u64 fails { Misuse } {
@@ -108,6 +109,18 @@ pub fn push_url(o: Options) -> str needs { std.sys.Env } fails { Misuse } {
 
 priv fn elapsed_ms(start: u64) -> u64 needs { std.sys.Clock } { (std.sys.Clock.now() - start) / 1000000 }
 
+/// Writes one line to stderr. A reader that is gone does not stop the program.
+priv fn complain(text: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.write_err_bytes_no_sigpipe("$text\n") ?? ()
+}
+
+/// Opens `/dev/null` for each closed standard descriptor, so a pipe or a socket never gets its number.
+priv fn fill_stdio() needs { std.os.Libc } {
+    for fd in [0i32, 1i32, 2i32] {
+        if (try std.os.Libc.fcntl(fd, F_GETFD, 0)) is .Err(_) { let _ = std.os.Libc.open("/dev/null", std.os.O_RDWR, 0) ?? -1 }
+    }
+}
+
 /// Sends a heartbeat and prints why when it fails.
 priv fn report(mut c: Client, target: str, status: str, message: str, ping: Option<u64>, timeout_ms: u64) -> bool needs { Web, std.sys.Stdio } {
     try {
@@ -115,7 +128,7 @@ priv fn report(mut c: Client, target: str, status: str, message: str, ping: Opti
         true
     } catch {
         why => {
-            std.sys.Stdio.eprintln(why.text())
+            complain(why.text())
             false
         }
     }
@@ -199,7 +212,16 @@ priv fn run(command: Command, args: Vec<str>) -> u8 needs { Web, Children } fail
 pub fn main() -> u8 {
     provide { std.Unsafe } {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, std.os.KqueueSys, PidFd, Mac, std.tasks.PoolTasks } {
-        let args = std.os.args()
+        fill_stdio()
+        let args: Vec<str> = []
+        for word in move std.os.args_bytes() {
+            args.push(try { std.bytes.Bytes.into_str(move word)? } catch {
+                std.Malformed { .. } => {
+                    complain("an argument is not valid UTF-8")
+                    return 2
+                }
+            })
+        }
         if args.len() == 0 {
             std.sys.Stdio.write_out(USAGE) ?? ()
             return 2
@@ -218,14 +240,14 @@ pub fn main() -> u8 {
             "until" => Command.Until
             "wrap" => Command.Wrap
             _ => {
-                std.sys.Stdio.eprintln("unknown subcommand: $first")
+                complain("unknown subcommand: $first")
                 std.sys.Stdio.write_out(USAGE) ?? ()
                 return 2
             }
         }
         try { run(command, args.slice(1, args.len()))? } catch {
             Misuse { why } => {
-                std.sys.Stdio.eprintln(why)
+                complain(why)
                 2
             }
         }

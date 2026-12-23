@@ -7,7 +7,6 @@ const tls = std.crypto.tls;
 const Bundle = std.crypto.Certificate.Bundle;
 
 const max_head: usize = 64 * 1024;
-const max_drain: usize = 4096;
 const max_target: usize = 8192;
 const max_hops: usize = 6;
 const gpa = std.heap.c_allocator;
@@ -96,13 +95,14 @@ const Url = struct {
 
     fn putNext(u: Url, w: *Io.Writer, location: []const u8) Io.Writer.Error!void {
         const mark = std.mem.findAny(u8, location, ":/?#") orelse location.len;
-        if (std.mem.startsWith(u8, location[mark..], "://")) return w.writeAll(location);
+        if (std.mem.startsWith(u8, location[mark..], ":")) return w.writeAll(location);
         if (std.mem.startsWith(u8, location, "//")) {
             try w.writeAll(if (u.secure) "https:" else "http:");
             return w.writeAll(location);
         }
         try u.putSite(w);
         const path = u.path[0 .. std.mem.findScalar(u8, u.path, '?') orelse u.path.len];
+        if (std.mem.startsWith(u8, location, "#")) return u.putTarget(w);
         if (std.mem.startsWith(u8, location, "?")) {
             try w.writeAll(if (path.len > 0) path else "/");
         } else if (!std.mem.startsWith(u8, location, "/")) {
@@ -116,6 +116,31 @@ fn defaultPort(secure: bool) u16 {
     return if (secure) 443 else 80;
 }
 
+/// The path with its `.` and `..` segments resolved in place, and the query kept.
+fn withoutDots(room: *[max_target]u8, path: []const u8) []const u8 {
+    const cut = std.mem.findScalar(u8, path, '?') orelse path.len;
+    if (cut == 0) return path;
+    const start = @intFromPtr(path.ptr) - @intFromPtr(room);
+    var parts = std.mem.splitScalar(u8, path[1..cut], '/');
+    var end = start;
+    while (parts.next()) |part| {
+        const dot = std.mem.eql(u8, part, ".");
+        const up = std.mem.eql(u8, part, "..");
+        if (up) end = start + (std.mem.findScalarLast(u8, room[start..end], '/') orelse 0);
+        if (dot or up) {
+            if (parts.peek() != null) continue;
+            room[end] = '/';
+            end += 1;
+            continue;
+        }
+        room[end] = '/';
+        std.mem.copyForwards(u8, room[end + 1 ..], part);
+        end += 1 + part.len;
+    }
+    std.mem.copyForwards(u8, room[end..], path[cut..]);
+    return room[start .. end + path.len - cut];
+}
+
 fn exempt(list: []const u8, u: Url) bool {
     var entries = std.mem.splitScalar(u8, list, ',');
     while (entries.next()) |raw| {
@@ -123,14 +148,14 @@ fn exempt(list: []const u8, u: Url) bool {
         if (std.mem.eql(u8, name, "*")) return true;
         if (std.mem.findScalarLast(u8, name, ':')) |colon| {
             if (std.fmt.parseInt(u16, name[colon + 1 ..], 10)) |port| {
-                if (std.mem.findScalar(u8, name[0..colon], ':') == null) {
+                if (std.mem.findScalar(u8, name[0..colon], ':') == null or std.mem.endsWith(u8, name[0..colon], "]")) {
                     if (port != u.port) continue;
                     name = name[0..colon];
                 }
             } else |_| {}
         }
         if (std.mem.startsWith(u8, name, "*")) name = name[1..];
-        name = std.mem.trimStart(u8, name, ".");
+        name = std.mem.trimEnd(u8, std.mem.trimStart(u8, name, ".["), "]");
         if (name.len == 0 or name.len > u.host.len) continue;
         const at = u.host.len - name.len;
         if (std.ascii.eqlIgnoreCase(u.host[at..], name) and (at == 0 or u.host[at - 1] == '.')) return true;
@@ -394,41 +419,31 @@ const Head = struct {
     status: u16,
     location: []const u8 = "",
     body_at: usize,
-    length: ?usize = null,
-    chunked: bool = false,
+
+    fn parseStatus(line: []const u8) ?u16 {
+        if (!std.mem.startsWith(u8, line, "HTTP/1.1 ") and !std.mem.startsWith(u8, line, "HTTP/1.0 ")) return null;
+        const code = line[9 .. std.mem.findScalarPos(u8, line, 9, ' ') orelse line.len];
+        if (code.len != 3) return null;
+        for (code) |b| if (!std.ascii.isDigit(b)) return null;
+        const status = std.fmt.parseInt(u16, code, 10) catch return null;
+        return if (status < 100 or status > 599 or status == 101) null else status;
+    }
 
     fn parse(raw: []const u8) Fault!?Head {
         const end = std.mem.find(u8, raw, "\r\n\r\n") orelse
             return if (raw.len >= max_head) error.BadResponse else null;
         var lines = std.mem.splitSequence(u8, raw[0..end], "\r\n");
-        const first = lines.first();
-        if (first.len < 12 or !std.mem.startsWith(u8, first, "HTTP/1.")) return error.BadResponse;
-        const status = std.fmt.parseInt(u16, first[9..12], 10) catch return error.BadResponse;
-        if (status < 100) return error.BadResponse;
+        const status = parseStatus(lines.first()) orelse return error.BadResponse;
         var head: Head = .{ .status = status, .body_at = end + 4 };
         while (lines.next()) |line| {
             const colon = std.mem.findScalar(u8, line, ':') orelse continue;
-            const name = line[0..colon];
-            const value = std.mem.trim(u8, line[colon + 1 ..], " \t");
-            if (std.ascii.eqlIgnoreCase(name, "location")) {
-                head.location = value;
-            } else if (std.ascii.eqlIgnoreCase(name, "content-length")) {
-                head.length = std.fmt.parseInt(usize, value, 10) catch null;
-            } else if (std.ascii.eqlIgnoreCase(name, "transfer-encoding")) {
-                head.chunked = true;
-            }
+            if (std.ascii.eqlIgnoreCase(line[0..colon], "location")) head.location = std.mem.trim(u8, line[colon + 1 ..], " \t");
         }
         return head;
     }
-
-    fn drained(head: Head, body: []const u8) bool {
-        if (body.len >= max_drain or head.status == 204 or head.status == 304) return true;
-        if (head.chunked) return std.mem.endsWith(u8, body, "0\r\n\r\n");
-        return if (head.length) |n| body.len >= n else false;
-    }
 };
 
-var inbox: [max_head + max_drain]u8 = undefined;
+var inbox: [max_head]u8 = undefined;
 
 fn exchange(link: anytype, request: []const u8, tunnel: bool) Fault!Head {
     try link.send(request);
@@ -436,26 +451,14 @@ fn exchange(link: anytype, request: []const u8, tunnel: bool) Fault!Head {
     var end: usize = 0;
     while (true) {
         while (try Head.parse(inbox[start..end])) |head| {
-            if (head.status < 200) {
-                start += head.body_at;
-                continue;
-            }
-            if (tunnel or head.drained(inbox[start + head.body_at .. end])) return head;
-            break;
+            if (head.status >= 200) return head;
+            start += head.body_at;
         }
         const room = inbox[end..@min(inbox.len, end + if (tunnel) @as(usize, 1) else 4096)];
         if (room.len == 0) return error.BadResponse;
-        var stopped: Fault = error.Broken;
-        const n = link.recv(room) catch |err| failed: {
-            stopped = err;
-            break :failed 0;
-        };
-        if (n > 0) {
-            end += n;
-            continue;
-        }
-        const head = try Head.parse(inbox[start..end]) orelse return stopped;
-        return if (head.status >= 200) head else stopped;
+        const n = try link.recv(room);
+        if (n == 0) return error.Broken;
+        end += n;
     }
 }
 
@@ -517,6 +520,7 @@ pub fn check(url: []const u8, limit_ms: u64, agent: []const u8) Fault!u16 {
         var out: Io.Writer = .fixed(&rooms[hop % 2]);
         at.putNext(&out, head.location) catch return error.BadUrl;
         at = try Url.parse(out.buffered());
+        at.path = withoutDots(&rooms[hop % 2], at.path);
     }
     return error.TooManyRedirects;
 }

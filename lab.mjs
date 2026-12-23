@@ -1,5 +1,7 @@
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 
 const HELP = `Usage: node lab.mjs <command> [part-one|part-two] [options]
@@ -79,8 +81,9 @@ const run = (cmd, args, env, log) =>
 
 const count = tests => {
   const all = Object.entries(tests);
-  const failed = all.filter(([, test]) => !test.pass).map(([name]) => name);
-  return { text: `${all.length - failed.length}/${all.length}`, failed };
+  const failed = all.filter(([, test]) => !test.pass && !test.limit).map(([name]) => name);
+  const limits = all.filter(([, test]) => test.limit).map(([name]) => name);
+  return { text: `${all.length - failed.length - limits.length}/${all.length}`, failed, limits };
 };
 
 const checkOne = async (client, options, dir) => {
@@ -120,43 +123,66 @@ const check = async options => {
     for (let client = queue.shift(); client; client = queue.shift()) {
       const result = await checkOne(client, options, dir);
       const failed = [...result.main.failed, ...result.edge.failed];
+      const limits = result.edge.limits?.length ? `limits of curl: ${result.edge.limits.join(", ")}` : "";
       if (hasUnexpectedFailure(client, options.set, result)) failures += 1;
-      console.log(`${result.id.padEnd(21)} checks ${result.main.text.padEnd(7)} extra ${result.edge.text.padEnd(7)} ${failed.join(", ")}`);
+      console.log(`${result.id.padEnd(21)} checks ${result.main.text.padEnd(7)} extra ${result.edge.text.padEnd(7)} ${failed.join(", ")}${limits}`);
     }
   };
   await Promise.all([worker(), worker(), worker()]);
   if (failures) process.exitCode = 1;
 };
 
-const measure = (clients, options, name) => {
+// Deno keeps compiled code in a cache file that its first run makes. A failed first run leaves a poor
+// cache, so each session starts with a new file and three pings that get a reply.
+const warmDeno = async client => {
+  fs.rmSync(path.join(os.tmpdir(), `deno-compile-${path.basename(client.cmd)}.cache`), { force: true });
+  const server = http.createServer((request, reply) => request.resume().on("end", () => reply.end("ok")));
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  for (let i = 0; i < 3; i++) {
+    const run = spawn(client.cmd, ["ping", "--url", `http://127.0.0.1:${server.address().port}/warm`], { stdio: "ignore" });
+    const code = await new Promise(resolve => run.on("exit", resolve));
+    if (code !== 0) fail(`${client.id} did not answer a warm-up ping.`);
+  }
+  server.close();
+};
+
+const measure = async (clients, options, name) => {
   fs.mkdirSync(OUTPUT, { recursive: true });
   const config = path.join(OUTPUT, `clients-${name}.json`);
   const results = path.join(OUTPUT, `results-${name}.json`);
   fs.writeFileSync(config, JSON.stringify(clients, null, 2));
   const args = ["-config", config, "-runner", path.join(TOOLS, "runner"), "-out", results, "-https", options.public ? HEALTH_URL : ""];
   if (options.only) args.push("-only", options.only);
-  for (const client of clients.filter(row => row.id.startsWith("deno")))
-    for (let i = 0; i < 3; i++) spawnSync(client.cmd, ["ping", "--url", "http://127.0.0.1:9/x"], { stdio: "ignore" });
+  for (const client of clients.filter(row => row.id.startsWith("deno"))) await warmDeno(client);
   execFileSync(path.join(TOOLS, "bench"), args, { stdio: "inherit" });
   console.log(`Saved ${path.relative(ROOT, results)}`);
 };
 
-const compare = options => {
+// Deno names its cache after the program, so the old and new builds need different names.
+const renamed = (client, age) => {
+  if (!client.id.startsWith("deno")) return client;
+  const cmd = path.join(OUTPUT, `${path.basename(client.cmd)}-${age}`);
+  fs.mkdirSync(OUTPUT, { recursive: true });
+  fs.copyFileSync(client.cmd, cmd);
+  return { ...client, cmd };
+};
+
+const compare = async options => {
   const pairs = ["part-one", "part-two"].map(set => readClients(set, options.clients));
   const rows = pairs[0].flatMap(before => {
     const after = pairs[1].find(row => row.id === before.id);
     if (!after) return [];
     return [
-      { ...before, id: `${before.id}:old`, label: `${before.label}, part one` },
-      { ...after, id: `${after.id}:new`, label: `${after.label}, part two` },
+      { ...renamed(before, "old"), id: `${before.id}:old`, label: `${before.label}, part one` },
+      { ...renamed(after, "new"), id: `${after.id}:new`, label: `${after.label}, part two` },
     ];
   });
-  measure(rows, { ...options, only: options.only || "ping" }, "before-after");
+  await measure(rows, { ...options, only: options.only || "ping" }, "before-after");
 };
 
 const [command, ...rest] = process.argv.slice(2);
 const options = parse(rest);
 if (command === "check") await check(options);
-else if (command === "bench") measure(readClients(options.set, options.clients), options, options.set);
-else if (command === "compare") compare(options);
+else if (command === "bench") await measure(readClients(options.set, options.clients), options, options.set);
+else if (command === "compare") await compare(options);
 else fail(HELP);

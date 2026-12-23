@@ -70,14 +70,20 @@ Name clients to build only those, for example `./build.sh part-two zig blood`.
 
 **Blood is pre-alpha.** Its README says that its crypto and TLS "are unaudited" and adds: "Do not use them in production."
 
+**The Blood client has a shortcut for the benchmark.** On macOS, it reads the system certificate files directly, which saves about 100 ms in each new process. It uses them only when they have the exact layout that it knows, from the first byte to the last. If anything differs, or if a certificate is refused, it uses Blood's standard call, `tls.TrustStore.system()`. A real product should use the standard call from the start. The code is in `part-two/blood/roots.blood`.
+
 **Bun canary:** its download changes often, and the exact build that we used is no longer there. The lab skips this client unless you ask for it. In Docker, add `--build-arg BUN_CANARY=1` to use the current canary. Without Docker, set `BUN_CANARY` to the path of a canary. A newer canary can give other numbers, or fail to build.
 
 ## The checks
 
 - **18 shared checks:** exit codes, signals, timeouts, redirects, secrets, message limits and proxies.
-- **30 extra cases:** proxy rules, compressed answers, large and binary error output. Two of them need `--public`.
+- **48 extra cases:** proxy rules, damaged and unfinished replies, redirects, compressed answers, closed input and output, large and binary error output. Two of them need `--public`.
 
-Every client in part two passes all of them. In part one, the shell and Node.js scripts fail many checks, as the article describes. The part-one Zig client also fails three extra cases that we added later.
+Every client in part two passes all of them, except the shell client. Two cases there depend on curl: the versions of curl that we tested resolve a redirect to `#part` differently, and curl does not read a port in `NO_PROXY`. The report lists them as limits of curl.
+
+A client counts a reply as soon as its status line and headers are complete. It does not wait for the body. It refuses a reply with a status line that breaks the HTTP/1.1 format, such as `HTTP/1.1 2000`.
+
+In part one, the shell and Node.js scripts fail many checks, as the article describes. The other part-one clients pass the 18 shared checks, but each fails between one and six of the extra cases that we added later.
 
 ## The benchmarks
 
@@ -103,11 +109,12 @@ Every client in part two passes all of them. In part one, the shell and Node.js 
 | `results/part-two/first-run` | All clients before tuning, with our first Blood client |
 | `results/part-one` | The first article |
 
-- **HTTPS:** the article uses `https-2.json`. Do not use the `https` rows in `results.json`. Two machines tested at the same time then, and every client slowed down.
+- **HTTPS:** we ran it twice after the other tests, one machine at a time. The article uses `https-2.json`.
+- **Before and after:** the `before-after` files compare the first clients with the current ones in one session.
 - **Files:** `SHA256SUMS` has the hashes of the files that we measured. Paths and linkers change some of them, so your files can differ by a few kilobytes.
 - **Paths:** we replaced the folder names of our machines in these files. We changed nothing else.
 - **First Blood client:** we kept its results, but not its source.
-- **Smaller Blood client:** our first tuned Blood client also carried the server half of Blood's `tls` package. The client now uses `Wire.step_client_handshake`, which made the file about 12% smaller. We then ran every client again. In `before-after-ping.json`, Blood is the client before this change. The `before-after-blood` files have the current one.
+- **Deno:** it keeps compiled code in a cache file that its first run makes. Before each session, the lab deletes that file and sends three pings, so that Deno can fill it.
 
 Your numbers will differ. Compare clients within one session, not between machines.
 

@@ -3,26 +3,9 @@ namespace monitor
 pub const MAX_MESSAGE: u64 = 512
 pub const MAX_TAIL: u64 = 2048
 
-priv fn utf8_continues(b: u8) -> bool { (b & 0xc0) == 0x80 }
-
-priv fn floor_boundary(bytes: [u8], limit: u64) -> u64 {
-    if bytes.len() <= limit { return bytes.len() }
-    let at = limit
-    while at > 0 && utf8_continues(bytes[at]) { at -= 1 }
-    at
-}
-
-priv fn ceil_boundary(bytes: [u8], start: u64) -> u64 {
-    let at = start
-    while at < bytes.len() && utf8_continues(bytes[at]) { at += 1 }
-    at
-}
-
 /// Replaces invalid UTF-8 and turns each run of whitespace into one space, with none at the ends.
 pub fn collapse(raw: [u8]) -> str {
-    let source = std.bytes.Bytes.new()
-    source.push_bytes(raw)
-    let text = std.bytes.Bytes.into_str_lossy(move source)
+    let text = std.text.from_utf8_lossy(raw)
     let out = ""
     let gap = false
     for c in text.chars() {
@@ -40,7 +23,7 @@ pub fn collapse(raw: [u8]) -> str {
 /// Keeps the start of a message, cut between characters.
 pub fn cap_head(raw: str) -> str {
     let text = collapse(raw)
-    text[0..floor_boundary(text, MAX_MESSAGE)].clone()
+    text[0..text.floor_char_boundary(MAX_MESSAGE)].clone()
 }
 
 /// Joins `prefix` and the end of `raw_tail`, cut between characters.
@@ -48,9 +31,10 @@ pub fn cap_tail(prefix: str, raw_tail: [u8]) -> str {
     let tail = collapse(raw_tail)
     if tail.is_empty() { return prefix.clone() }
     if prefix.len() + 2 + tail.len() <= MAX_MESSAGE { return "$prefix: $tail" }
-    if prefix.len() + 5 >= MAX_MESSAGE { return prefix[0..floor_boundary(prefix, MAX_MESSAGE)].clone() }
+    if prefix.len() + 5 >= MAX_MESSAGE { return prefix[0..prefix.floor_char_boundary(MAX_MESSAGE)].clone() }
     let budget = MAX_MESSAGE - prefix.len() - 5
-    let start = ceil_boundary(tail, tail.len() - budget)
+    let start = tail.len() - budget
+    while !tail.is_char_boundary(start) { start += 1 }
     let kept = tail[start..tail.len()]
     "$prefix: ...$kept"
 }

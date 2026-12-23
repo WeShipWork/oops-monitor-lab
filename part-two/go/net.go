@@ -28,9 +28,7 @@ type reply struct {
 
 type head struct {
 	reply
-	bodyAt  int
-	length  int
-	chunked bool
+	bodyAt int
 }
 
 func parseTarget(raw string) (*url.URL, error) {
@@ -102,7 +100,7 @@ func proxyFor(u *url.URL) (*url.URL, error) {
 	}
 	host := u.Hostname()
 	addr, err := netip.ParseAddr(host)
-	if host == "localhost" || (err == nil && addr.IsLoopback()) || exempt(setting("NO_PROXY", "no_proxy"), u) {
+	if strings.EqualFold(host, "localhost") || (err == nil && addr.IsLoopback()) || exempt(setting("NO_PROXY", "no_proxy"), u) {
 		return nil, nil
 	}
 	if !strings.Contains(raw, "://") {
@@ -118,6 +116,22 @@ func proxyFor(u *url.URL) (*url.URL, error) {
 	return proxy, nil
 }
 
+func parseStatus(line string) (int, error) {
+	rest, known := strings.CutPrefix(line, "HTTP/1.1 ")
+	if !known {
+		rest, known = strings.CutPrefix(line, "HTTP/1.0 ")
+	}
+	if !known {
+		return 0, errors.New("response is not HTTP/1")
+	}
+	code, _, _ := strings.Cut(rest, " ")
+	status, err := strconv.ParseUint(code, 10, 16)
+	if err != nil || len(code) != 3 || status < 100 || status > 599 || status == 101 {
+		return 0, errors.New("response has a bad status")
+	}
+	return int(status), nil
+}
+
 func parseHead(raw []byte) (head, bool, error) {
 	end := bytes.Index(raw, []byte("\r\n\r\n"))
 	if end < 0 {
@@ -127,41 +141,19 @@ func parseHead(raw []byte) (head, bool, error) {
 		return head{}, false, nil
 	}
 	first, rest, _ := strings.Cut(string(raw[:end]), "\r\n")
-	if len(first) < 12 || !strings.HasPrefix(first, "HTTP/1.") {
-		return head{}, false, errors.New("response is not HTTP/1")
+	status, err := parseStatus(first)
+	if err != nil {
+		return head{}, false, err
 	}
-	status, err := strconv.Atoi(first[9:12])
-	if err != nil || status < 100 {
-		return head{}, false, errors.New("response has a bad status")
-	}
-	h := head{reply: reply{status: status}, bodyAt: end + 4, length: -1}
+	h := head{reply: reply{status: status}, bodyAt: end + 4}
 	for rest != "" {
 		var line string
 		line, rest, _ = strings.Cut(rest, "\r\n")
-		name, value, _ := strings.Cut(line, ":")
-		value = strings.TrimSpace(value)
-		switch {
-		case strings.EqualFold(name, "location"):
-			h.location = value
-		case strings.EqualFold(name, "content-length"):
-			if n, err := strconv.Atoi(value); err == nil {
-				h.length = n
-			}
-		case strings.EqualFold(name, "transfer-encoding"):
-			h.chunked = true
+		if name, value, _ := strings.Cut(line, ":"); strings.EqualFold(name, "location") {
+			h.location = strings.TrimSpace(value)
 		}
 	}
 	return h, true, nil
-}
-
-func (h head) drained(body []byte) bool {
-	switch {
-	case len(body) >= maxResponseDrain || h.status == 204 || h.status == 304:
-		return true
-	case h.chunked:
-		return bytes.HasSuffix(body, []byte("0\r\n\r\n"))
-	}
-	return h.length >= 0 && len(body) >= h.length
 }
 
 func exchange(conn net.Conn, request []byte, tunnel bool) (reply, error) {
@@ -182,21 +174,14 @@ func exchange(conn net.Conn, request []byte, tunnel bool) (reply, error) {
 			if !ready {
 				break
 			}
-			if h.status < 200 {
-				inbox = inbox[h.bodyAt:]
-				continue
-			}
-			if tunnel || h.drained(inbox[h.bodyAt:]) {
+			if h.status >= 200 {
 				return h.reply, nil
 			}
-			break
+			inbox = inbox[h.bodyAt:]
 		}
 		n, err := conn.Read(step)
 		inbox = append(inbox, step[:n]...)
 		if err != nil && n == 0 {
-			if h, ready, _ := parseHead(inbox); ready && h.status >= 200 {
-				return h.reply, nil
-			}
 			if errors.Is(err, io.EOF) {
 				err = errEarly
 			}

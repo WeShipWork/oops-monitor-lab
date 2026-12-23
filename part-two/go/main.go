@@ -28,7 +28,6 @@ const (
 	maxMsgLen          = 512
 	maxStderrTailBytes = 2048
 	stderrGraceMs      = 200
-	maxResponseDrain   = 4096
 )
 
 type tailBuffer struct {
@@ -478,6 +477,7 @@ func runWrap(args []string) int {
 	sigCh := make(chan os.Signal, 4)
 	signal.Notify(sigCh, syscall.SIGHUP, syscall.SIGINT, syscall.SIGQUIT, syscall.SIGTERM)
 	defer signal.Stop(sigCh)
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
 
 	start := time.Now()
 	tail := &tailBuffer{limit: maxStderrTailBytes, out: os.Stderr}

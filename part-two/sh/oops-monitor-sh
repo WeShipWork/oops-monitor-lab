@@ -118,7 +118,7 @@ proxies() {
 web_ok() {
   seconds "$1"
   shift
-  code=$(curl -q -g -s -o /dev/null -w '%{http_code}' --max-filesize 4096 --proto =http,https --max-time "$SECS" "$@")
+  code=$(curl -q -g -s -o /dev/null -w '%{http_code}' --max-filesize 1 --proto =http,https --max-time "$SECS" "$@")
   case $code in 2??) return 0 ;; *) return 1 ;; esac
 }
 
@@ -246,6 +246,11 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+if [ -d /dev/fd ]; then
+  [ -e /dev/fd/0 ] || exec 4</dev/null <&4 4<&-
+  [ -e /dev/fd/1 ] || exec 4>/dev/null >&4 4>&-
+  [ -e /dev/fd/2 ] || exec 4>/dev/null 2>&4 4>&-
+fi
 resolve
 case $command in
   ping) proxies; report "$status" "$MESSAGE" "$ping" ;;

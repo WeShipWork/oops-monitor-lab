@@ -83,7 +83,7 @@ function resolveTarget(url, token, origin) {
   return `${base}/ping/${encodeURIComponent(token)}`;
 }
 const MAX_HEAD = 65536;
-const MAX_DRAIN = 4096;
+const READ_STEP = 4096;
 const REDIRECTS = [301, 302, 303, 307, 308];
 function bareHost(url) {
   return url.hostname.startsWith("[") ? url.hostname.slice(1, -1) : url.hostname;
@@ -97,32 +97,34 @@ function parseTarget(text, base) {
     throw new Error("Unusable URL");
   return url;
 }
+function sameIp6(entry, host, port) {
+  const [, name, only] = /^\[([^\]]+)\](?::(\d+))?$/u.exec(entry) ?? [];
+  if (!name || only !== undefined && Number(only) !== port || !URL.canParse(`http://[${name}]`)) return false;
+  return bareHost(new URL(`http://[${name}]`)) === host;
+}
+
 function exempt(list, host, port) {
   return list.toLowerCase().split(",").some((raw) => {
     let name = raw.trim();
-    if (name === "*")
-      return true;
+    if (name === "*") return true;
+    if (name.startsWith("[")) return sameIp6(name, host, port);
     const colon = name.lastIndexOf(":");
     if (colon > 0 && name.indexOf(":") === colon) {
-      if (Number(name.slice(colon + 1)) !== port)
-        return false;
+      if (Number(name.slice(colon + 1)) !== port) return false;
       name = name.slice(0, colon);
     }
-    if (name.startsWith("*"))
-      name = name.slice(1);
-    if (name.startsWith("."))
-      name = name.slice(1);
+    if (name.startsWith("*")) name = name.slice(1);
+    if (name.startsWith(".")) name = name.slice(1);
     return name !== "" && (host === name || host.endsWith(`.${name}`));
   });
 }
+
 function proxyFor(url) {
   const raw = setting(url.protocol === "https:" ? "https_proxy" : "http_proxy") || setting("all_proxy");
   if (!raw)
     return;
   const host = bareHost(url);
-  const parts = host.split(".");
-  if (host === "localhost" || host === "::1" || parts.length === 4 && parts[0] === "127")
-    return;
+  if (host === "localhost" || host === "::1" || /^127(?:\.\d+){3}$/u.test(host)) return;
   if (exempt(setting("no_proxy"), host, portOf(url)))
     return;
   const proxy = parseTarget(raw.includes("://") ? raw : `http://${raw}`);
@@ -131,59 +133,34 @@ function proxyFor(url) {
   return proxy;
 }
 function parseHead(text) {
-  const end = text.indexOf(`\r
-\r
-`);
+  const end = text.indexOf("\r\n\r\n");
   if (end < 0) {
-    if (text.length > MAX_HEAD)
-      throw new Error("Response head is too large");
+    if (text.length > MAX_HEAD) throw new Error("Response head is too large");
     return;
   }
-  const lines = text.slice(0, end).split(`\r
-`);
-  const status = Number(lines[0]?.slice(9, 12));
-  if (!text.startsWith("HTTP/1.") || !(status >= 100))
-    throw new Error("Response is not HTTP/1");
-  const head = { status, location: "", bodyAt: end + 4, length: -1, chunked: false };
-  for (const line of lines) {
-    const colon = line.indexOf(":");
-    const name = line.slice(0, colon).toLowerCase();
-    if (name === "location")
-      head.location = line.slice(colon + 1).trim();
-    else if (name === "content-length")
-      head.length = Number(line.slice(colon + 1));
-    else if (name === "transfer-encoding")
-      head.chunked = true;
-  }
-  return head;
+  const lines = text.slice(0, end).split("\r\n");
+  const status = Number(/^HTTP\/1\.[01] ([1-5]\d\d)(?: |$)/u.exec(lines[0])?.[1] ?? 0);
+  if (status === 0 || status === 101) throw new Error("Response is not HTTP/1");
+  const place = lines.find((line) => /^location:/iu.test(line));
+  return { status, location: place?.slice(place.indexOf(":") + 1).trim() ?? "", bodyAt: end + 4 };
 }
+
 async function exchange(link, request, tunnel) {
   await link.send(request);
   let inbox = "";
-  for (;; ) {
+  for (;;) {
     let head = parseHead(inbox);
     while (head && head.status < 200) {
       inbox = inbox.slice(head.bodyAt);
       head = parseHead(inbox);
     }
-    if (head) {
-      const size = inbox.length - head.bodyAt;
-      if (tunnel || size >= MAX_DRAIN || head.status === 204 || head.status === 304)
-        return head;
-      if (head.chunked ? inbox.endsWith(`0\r
-\r
-`) : head.length >= 0 && size >= head.length)
-        return head;
-    }
-    const chunk = await link.receive(tunnel ? 1 : MAX_DRAIN);
-    if (chunk)
-      inbox += chunk;
-    else if (head)
-      return head;
-    else
-      throw new Error("Connection closed before a response");
+    if (head) return head;
+    const chunk = await link.receive(tunnel ? 1 : READ_STEP);
+    if (!chunk) throw new Error("Connection closed before a response");
+    inbox += chunk;
   }
 }
+
 function requestText(url, body, absolute) {
   const target = `${absolute ? url.origin : ""}${url.pathname}${url.search}`;
   const start = `${body === undefined ? "GET" : "POST"} ${target} HTTP/1.1\r

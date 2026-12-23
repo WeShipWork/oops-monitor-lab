@@ -9,6 +9,7 @@ priv const SYS_PIDFD_OPEN: i64 = 434
 
 bundle Children = { std.os.Libc, std.sys.ProcSys, std.sys.Clock, std.sys.Stdio, std.sys.Signals, std.os.KqueueSys, PidFd }
 
+@target(os: "linux")
 priv extern service PidFd {
     fn open_pid(nr: i64, ...pid: i64, flags: i64) -> i64 fails { std.os.Errno } = "syscall"
 }
@@ -42,10 +43,18 @@ priv fn open_pipe() -> (std.os.Fd, std.os.Fd) needs { std.os.Libc, std.sys.ProcS
         let _ = std.sys.ProcSys.pipe2(mut pair, std.os.O_CLOEXEC)?
     } else {
         let _ = std.sys.ProcSys.pipe(mut pair)?
+        errdefer {
+            std.sys.close_raw(pair.read)
+            std.sys.close_raw(pair.write)
+        }
         std.sys.close_on_exec(pair.read)?
         std.sys.close_on_exec(pair.write)?
     }
     (std.os.from_raw(pair.read), std.os.from_raw(pair.write))
+}
+
+priv fn checked(rc: i32, name: str) fails { std.sys.IoError } {
+    if rc != 0 { fail errno_fault(rc, name) }
 }
 
 /// Starts the command with its stderr on `write_end`. Signals that the watcher holds go back to
@@ -54,23 +63,23 @@ priv fn launch(argv: Vec<str>, envp: Vec<str>, write_end: i32) -> i32 needs { st
     let actions = std.sys.SpawnActions { words: [0; 12] }
     let attrs = std.sys.SpawnAttrs { words: [0; 48] }
     let pid = std.sys.SpawnPid { value: 0 }
-    let _ = std.sys.ProcSys.actions_init(mut actions)
-    let _ = std.sys.ProcSys.attrs_init(mut attrs)
-    let _ = std.sys.ProcSys.actions_dup(mut actions, write_end, 2)
+    checked(std.sys.ProcSys.actions_init(mut actions), argv[0])?
+    defer { let _ = std.sys.ProcSys.actions_destroy(mut actions) }
+    checked(std.sys.ProcSys.attrs_init(mut attrs), argv[0])?
+    defer { let _ = std.sys.ProcSys.attrs_destroy(mut attrs) }
+    checked(std.sys.ProcSys.actions_dup(mut actions, write_end, 2), argv[0])?
     let held = std.sys.WatchedSpawn.hold()
+    defer std.sys.WatchedSpawn.release(move held)
     let defaults = std.sys.SigSet { words: [0; 16] }
     defaults.words[0] = held.sigdef
     let none = std.sys.SigSet { words: [0; 16] }
     let mask = std.sys.SigSet { words: [0; 16] }
-    let _ = std.sys.ProcSys.sigmask(std.sys.SIG_BLOCK, mut none, mut mask)
+    if std.sys.ProcSys.sigmask(std.sys.SIG_BLOCK, mut none, mut mask) != 0 { fail errno_fault(std.os.EIO, "sigprocmask") }
     mask.words[0] = mask.words[0] & ~held.unblock
-    let _ = std.sys.ProcSys.attrs_sigdefault(mut attrs, mut defaults)
-    let _ = std.sys.ProcSys.attrs_sigmask(mut attrs, mut mask)
-    let _ = std.sys.ProcSys.attrs_flags(mut attrs, std.sys.SPAWN_SETSIGDEF | std.sys.SPAWN_SETSIGMASK)
+    checked(std.sys.ProcSys.attrs_sigdefault(mut attrs, mut defaults), argv[0])?
+    checked(std.sys.ProcSys.attrs_sigmask(mut attrs, mut mask), argv[0])?
+    checked(std.sys.ProcSys.attrs_flags(mut attrs, std.sys.SPAWN_SETSIGDEF | std.sys.SPAWN_SETSIGMASK), argv[0])?
     let code = try { std.sys.ProcSys.spawn_attrs(mut pid, argv[0], .Some(actions), .Some(attrs), argv, envp)? } catch { std.os.Errno { code } => code }
-    std.sys.WatchedSpawn.release(move held)
-    let _ = std.sys.ProcSys.actions_destroy(mut actions)
-    let _ = std.sys.ProcSys.attrs_destroy(mut attrs)
     if code != 0 { fail errno_fault(code, argv[0]) }
     pid.value
 }
@@ -110,7 +119,7 @@ priv fn copy_stderr(from: std.os.Fd, mut chunk: std.bytes.Bytes, mut tail: Tail)
         std.os.Errno { code } => { return code == std.os.EAGAIN || code == std.os.EINTR }
     }
     if n == 0 { return false }
-    std.sys.Stdio.write_err_bytes(chunk.view_of()) ?? ()
+    std.sys.Stdio.write_err_bytes_no_sigpipe(chunk.view_of()) ?? ()
     tail.push(chunk.view_of())
     true
 }
@@ -159,10 +168,14 @@ pub fn run_command(argv: Vec<str>, envp: Vec<str>, watcher: std.sys.SignalWatche
         .Ok(ends) => {
             let (errors, writer) = ends
             defer std.os.close_quiet(move errors)
-            let started = try launch(argv, envp, writer.borrow().raw_fd())
+            let started = try {
+                try { std.os.fcntl_nonblocking(errors.borrow().raw_fd(), true)? } catch {
+                    std.os.Errno { code } => fail errno_fault(code, argv[0])
+                }
+                launch(argv, envp, writer.borrow().raw_fd())?
+            }
             std.os.close_quiet(move writer)
             let pid = started?
-            std.os.fcntl_nonblocking(errors.borrow().raw_fd(), true) ?? ()
             let exit_fd = exit_event(pid)
             let ending = follow(pid, errors, watcher, exit_fd)
             if exit_fd >= 0 { std.sys.close_raw(exit_fd) }

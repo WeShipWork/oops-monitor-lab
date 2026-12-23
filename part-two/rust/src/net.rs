@@ -11,7 +11,6 @@ use rustls::RootCertStore;
 use rustls::{ClientConfig, ClientConnection, StreamOwned};
 
 const MAX_HEAD: usize = 64 * 1024;
-const MAX_DRAIN: usize = 4096;
 const READ_STEP: usize = 4096;
 
 pub struct Url {
@@ -34,8 +33,6 @@ pub struct Client {
 struct Head {
     reply: Reply,
     body_at: usize,
-    length: Option<usize>,
-    chunked: bool,
 }
 
 impl Url {
@@ -88,7 +85,7 @@ impl Url {
 
     fn follow(&self, location: &str) -> Result<Url, String> {
         let mark = location.find([':', '/', '?', '#']).unwrap_or(location.len());
-        if location[mark..].starts_with("://") {
+        if location[mark..].starts_with(':') {
             return Url::parse(location);
         }
         if location.starts_with("//") {
@@ -98,10 +95,31 @@ impl Url {
         let base = match location.chars().next() {
             Some('/') => "",
             Some('?') => path,
+            Some('#') => &self.target,
             _ => &path[..path.rfind('/').map_or(0, |i| i + 1)],
         };
-        Url::parse(&format!("{}{base}{location}", self.site()))
+        let mut next = Url::parse(&format!("{}{base}{location}", self.site()))?;
+        next.target = without_dots(&next.target);
+        Ok(next)
     }
+}
+
+/// The target with its `.` and `..` segments resolved.
+fn without_dots(target: &str) -> String {
+    let (path, query) = target.split_at(target.find('?').unwrap_or(target.len()));
+    let mut kept: Vec<&str> = Vec::new();
+    let mut parts = path.split('/').skip(1).peekable();
+    while let Some(part) = parts.next() {
+        if part == ".." {
+            kept.pop();
+        } else if part != "." {
+            kept.push(part);
+        }
+        if matches!(part, "." | "..") && parts.peek().is_none() {
+            kept.push("");
+        }
+    }
+    format!("/{}{query}", kept.join("/"))
 }
 
 fn default_port(secure: bool) -> u16 {
@@ -122,10 +140,10 @@ fn exempt(list: &str, url: &Url) -> bool {
             return true;
         }
         let (name, port) = match entry.rsplit_once(':').and_then(|(n, p)| Some((n, p.parse::<u16>().ok()?))) {
-            Some((n, p)) if !n.contains(':') => (n, Some(p)),
+            Some((n, p)) if !n.contains(':') || n.ends_with(']') => (n, Some(p)),
             _ => (entry, None),
         };
-        let name = name.trim_start_matches("*.").trim_start_matches('.');
+        let name = name.trim_start_matches('[').trim_end_matches(']').trim_start_matches("*.").trim_start_matches('.');
         if name.is_empty() || port.is_some_and(|p| p != url.port) {
             return false;
         }
@@ -138,7 +156,7 @@ fn exempt(list: &str, url: &Url) -> bool {
 fn proxy_for(url: &Url) -> Result<Option<Url>, String> {
     let chosen = if url.secure { setting("HTTPS_PROXY", "https_proxy") } else { setting("HTTP_PROXY", "http_proxy") };
     let Some(text) = chosen.or_else(|| setting("ALL_PROXY", "all_proxy")) else { return Ok(None) };
-    let loopback = url.host == "localhost" || url.host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback());
+    let loopback = url.host.eq_ignore_ascii_case("localhost") || url.host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback());
     if loopback || setting("NO_PROXY", "no_proxy").is_some_and(|list| exempt(&list, url)) {
         return Ok(None);
     }
@@ -212,37 +230,25 @@ fn dial(url: &Url, deadline: Instant) -> Result<Wire, String> {
     Err(last)
 }
 
+fn parse_status(line: &str) -> Option<u16> {
+    let rest = line.strip_prefix("HTTP/1.1 ").or_else(|| line.strip_prefix("HTTP/1.0 "))?;
+    let code = rest.split(' ').next()?;
+    let digits = code.len() == 3 && code.bytes().all(|b| b.is_ascii_digit());
+    code.parse().ok().filter(|status| digits && (100..600).contains(status) && *status != 101)
+}
+
 fn parse_head(raw: &[u8]) -> Result<Option<Head>, String> {
     let Some(end) = raw.windows(4).position(|w| w == b"\r\n\r\n") else {
         return if raw.len() > MAX_HEAD { Err("response head is too large".into()) } else { Ok(None) };
     };
     let text = String::from_utf8_lossy(&raw[..end]);
     let mut lines = text.split("\r\n");
-    let first = lines.next().unwrap_or("");
-    let status = first
-        .strip_prefix("HTTP/1.")
-        .and_then(|rest| rest.get(2..5))
-        .and_then(|code| code.parse().ok())
-        .filter(|code| (100..600).contains(code))
-        .ok_or("response is not HTTP/1")?;
-    let mut head = Head { reply: Reply { status, location: None }, body_at: end + 4, length: None, chunked: false };
-    for (name, value) in lines.filter_map(|line| line.split_once(':')) {
-        let value = value.trim();
-        if name.eq_ignore_ascii_case("location") {
-            head.reply.location = Some(value.into());
-        } else if name.eq_ignore_ascii_case("content-length") {
-            head.length = value.parse().ok();
-        } else if name.eq_ignore_ascii_case("transfer-encoding") {
-            head.chunked = true;
-        }
-    }
-    Ok(Some(head))
-}
-
-fn drained(head: &Head, body: &[u8]) -> bool {
-    body.len() >= MAX_DRAIN
-        || matches!(head.reply.status, 204 | 304)
-        || if head.chunked { body.ends_with(b"0\r\n\r\n") } else { head.length.is_some_and(|n| body.len() >= n) }
+    let status = lines.next().and_then(parse_status).ok_or("response is not HTTP/1")?;
+    let location = lines
+        .filter_map(|line| line.split_once(':'))
+        .find(|(name, _)| name.eq_ignore_ascii_case("location"))
+        .map(|(_, value)| value.trim().into());
+    Ok(Some(Head { reply: Reply { status, location }, body_at: end + 4 }))
 }
 
 fn exchange(wire: &mut (impl Read + Write), request: &[u8], tunnel: bool) -> Result<Reply, String> {
@@ -252,24 +258,17 @@ fn exchange(wire: &mut (impl Read + Write), request: &[u8], tunnel: bool) -> Res
     let step = if tunnel { 1 } else { READ_STEP };
     loop {
         while let Some(head) = parse_head(&inbox)? {
-            if head.reply.status < 200 {
-                inbox.drain(..head.body_at);
-            } else if tunnel || drained(&head, &inbox[head.body_at..]) {
+            if head.reply.status >= 200 {
                 return Ok(head.reply);
-            } else {
-                break;
             }
+            inbox.drain(..head.body_at);
         }
-        let stopped = match wire.read(&mut chunk[..step]) {
-            Ok(0) => "connection closed before a response".to_string(),
-            Ok(n) => {
-                inbox.extend_from_slice(&chunk[..n]);
-                continue;
-            }
-            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            Err(e) => e.to_string(),
-        };
-        return parse_head(&inbox)?.filter(|h| h.reply.status >= 200).map(|h| h.reply).ok_or(stopped);
+        match wire.read(&mut chunk[..step]) {
+            Ok(0) => return Err("connection closed before a response".into()),
+            Ok(n) => inbox.extend_from_slice(&chunk[..n]),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e.to_string()),
+        }
     }
 }
 

@@ -145,7 +145,9 @@ for id in "${clients[@]}"; do
     deno) build_deno ;;
     rust-ring-webpki) build_rust "$id" ring,webpki-roots ;;
     rust-ring-platform) build_rust "$id" ring,platform-verifier ;;
-    rust-awslc-platform) AWS_LC_SYS_NO_JITTER_ENTROPY=1 build_rust "$id" awslc,platform-verifier ;;
+    rust-awslc-platform)
+      if tuned; then export AWS_LC_SYS_NO_JITTER_ENTROPY=1; fi
+      build_rust "$id" awslc,platform-verifier ;;
     sh-base) cp "$src/sh/oops-monitor-sh" "$out/" ;;
     node-base) cp "$src/node/oops-monitor.mjs" "$out/" ;;
     *) echo "Unknown client: $id" >&2; exit 2 ;;
