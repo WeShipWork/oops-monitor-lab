@@ -1,0 +1,234 @@
+namespace monitor
+
+priv const USAGE: str = """
+oops-monitor - ultra-lightweight heartbeat reporter
+
+Usage:
+  oops-monitor ping --url <url> [--status up|down] [--msg <text>] [--ping <ms>] [--timeout <ms>]
+  oops-monitor until --url <url> --check-http <url> [--interval <ms>] [--deadline <ms>] [--timeout <ms>] [--msg <text>]
+  oops-monitor wrap --url <url> [--timeout <ms>] [--msg <text>] -- <command...>
+
+"""
+
+@derive(Copy, Eq)
+pub enum Command { Ping, Until, Wrap }
+
+@derive(Eq, Show)
+pub struct Misuse { pub why: str }
+
+/// The flags of one command.
+pub struct Options {
+    pub url: str = ""
+    pub token: str = ""
+    pub origin: str = ""
+    pub message: str = ""
+    pub status: str = "up"
+    pub check: str = ""
+    pub ping: Option<u64> = .None
+    pub timeout_ms: u64 = 5000
+    pub interval_ms: u64 = 250
+    pub deadline_ms: u64 = 60000
+    pub argv: Vec<str> = []
+}
+
+priv const MAX_MS: u64 = 1000000000000
+
+priv fn positive(raw: str, name: str) -> u64 fails { Misuse } {
+    let n = std.num.parse_u64(raw) ?? 0
+    if n == 0 || n > MAX_MS { fail Misuse { why: "$name must be a positive integer" } }
+    n
+}
+
+priv fn allowed(command: Command, name: str) -> bool {
+    match name {
+        "--url" | "--token" | "--origin" | "--msg" | "--timeout" => true
+        "--status" | "--ping" => command == .Ping
+        "--check-http" | "--interval" | "--deadline" => command == .Until
+        _ => false
+    }
+}
+
+priv fn Options.set(mut o: Options, name: str, value: str) fails { Misuse } {
+    match name {
+        "--url" => { o.url = value.clone() }
+        "--token" => { o.token = value.clone() }
+        "--origin" => { o.origin = value.clone() }
+        "--msg" => { o.message = value.clone() }
+        "--check-http" => { o.check = value.clone() }
+        "--timeout" => { o.timeout_ms = positive(value, name)? }
+        "--interval" => { o.interval_ms = positive(value, name)? }
+        "--deadline" => { o.deadline_ms = positive(value, name)? }
+        "--status" => {
+            if value != "up" && value != "down" { fail Misuse { why: "--status must be up or down" } }
+            o.status = value.clone()
+        }
+        _ => { o.ping = .Some(std.num.parse_u64(value) catch { _ => fail Misuse { why: "--ping must be a non-negative integer" } }) }
+    }
+}
+
+/// Reads the flags after the command name.
+pub fn Options.parse(command: Command, args: Vec<str>) -> Options fails { Misuse } {
+    let o = Options {}
+    let i: u64 = 0
+    while i < args.len() {
+        let arg = args[i].clone()
+        i += 1
+        if command == .Wrap && (arg == "--" || !arg.starts_with("-")) {
+            let from = if arg == "--" { i } else { i - 1 }
+            o.argv = args.slice(from, args.len())
+            break
+        }
+        let equals = arg.find("=") ?? arg.len()
+        let name = arg[0..equals].clone()
+        if !allowed(command, name) { fail Misuse { why: "unknown flag: $arg" } }
+        if equals < arg.len() {
+            o.set(name, arg[(equals + 1)..arg.len()].clone())?
+        } else {
+            if i >= args.len() { fail Misuse { why: "missing value for $name" } }
+            o.set(name, args[i])?
+            i += 1
+        }
+    }
+    o
+}
+
+/// The push URL from the flags, then the environment.
+pub fn push_url(o: Options) -> str needs { std.sys.Env } fails { Misuse } {
+    let direct = o.url.trim()
+    if !direct.is_empty() { return direct }
+    if !o.token.trim().is_empty() {
+        let given = o.origin.trim()
+        let kept = if given.is_empty() { (std.sys.Env.var("OOPS_ORIGIN") ?? "").trim() } else { given }
+        return token_url(if kept.is_empty() { DEFAULT_ORIGIN.clone() } else { kept }, o.token)
+    }
+    let set = (std.sys.Env.var("OOPS_HEARTBEAT_URL") ?? "").trim()
+    if set.is_empty() { fail Misuse { why: "provide --url <push-url>, --token <hb_token>, or OOPS_HEARTBEAT_URL" } }
+    set
+}
+
+priv fn elapsed_ms(start: u64) -> u64 needs { std.sys.Clock } { (std.sys.Clock.now() - start) / 1000000 }
+
+/// Sends a heartbeat and prints why when it fails.
+priv fn report(mut c: Client, target: str, status: str, message: str, ping: Option<u64>, timeout_ms: u64) -> bool needs { Web, std.sys.Stdio } {
+    try {
+        c.heartbeat(target, status, message, ping, timeout_ms)?
+        true
+    } catch {
+        why => {
+            std.sys.Stdio.eprintln(why.text())
+            false
+        }
+    }
+}
+
+priv fn run_ping(o: Options, target: str) -> u8 needs { Web, std.sys.Stdio } {
+    let c = Client.new()
+    if report(mut c, target, o.status, cap_head(o.message), o.ping, o.timeout_ms) { 0 } else { 1 }
+}
+
+priv fn run_until(o: Options, target: str) -> u8 needs { Web, std.sys.Stdio } fails { Misuse } {
+    if o.check.trim().is_empty() { fail Misuse { why: "provide --check-http <url>" } }
+    let checked = Url.parse(o.check.trim()) catch { _ => fail Misuse { why: "--check-http must be an http or https URL" } }
+    let c = Client.new()
+    let start = std.sys.Clock.now()
+    let deadline = start + o.deadline_ms * 1000000
+    let last = "not ready"
+    loop {
+        let now = std.sys.Clock.now()
+        if now >= deadline {
+            let _ = report(mut c, target, "down", cap_tail("until deadline exceeded", last), .Some(elapsed_ms(start)), o.timeout_ms)
+            return 1
+        }
+        let limit = std.num.min(now + o.timeout_ms * 1000000, deadline)
+        match (try c.check(checked, limit)) {
+            .Err(why) => { last = why.text() }
+            .Ok(reply) => {
+                let done = std.sys.Clock.now()
+                if reply.ok() && done <= deadline {
+                    return if report(mut c, target, "up", cap_head(o.message), .Some(elapsed_ms(start)), o.timeout_ms) { 0 } else { 1 }
+                }
+                last = if reply.ok() { "response arrived after deadline" } else { "HTTP ${reply.status}" }
+            }
+        }
+        let after = std.sys.Clock.now()
+        if after < deadline {
+            std.sys.Clock.sleep(std.time.Duration { ns: std.num.min(o.interval_ms * 1000000, deadline - after).to_i64() })
+        }
+    }
+}
+
+priv fn run_wrap(o: Options, target: str) -> u8 needs { Web, Children } fails { Misuse } {
+    if o.argv.len() == 0 { fail Misuse { why: "provide a command after --" } }
+    let c = Client.new()
+    let start = std.sys.Clock.now()
+    let opened: Result<std.sys.SignalWatcher, std.sys.IoError> = try { .Ok(std.sys.Signals.open([.Hup, .Int, .Quit, .Term])?) } catch { e => .Err(e) }
+    match move opened {
+        .Err(_) => {
+            let _ = report(mut c, target, "down", "spawn failed: cannot watch signals", .Some(elapsed_ms(start)), o.timeout_ms)
+            127
+        }
+        .Ok(watcher) => {
+            defer std.sys.Signals.close(move watcher) ?? ()
+            let ran = try run_command(o.argv, scrub(std.sys.inherited_env()), watcher)
+            match move ran {
+                .Err(e) => {
+                    let _ = report(mut c, target, "down", cap_head("spawn failed: ${std.text.show(e)}"), .Some(elapsed_ms(start)), o.timeout_ms)
+                    127
+                }
+                .Ok(ending) => {
+                    let ok = ending.code == 0
+                    let message = if ok { cap_head(o.message) } else { cap_tail("exit ${ending.code}", ending.tail.view()) }
+                    let _ = report(mut c, target, if ok { "up" } else { "down" }, message, .Some(elapsed_ms(start)), o.timeout_ms)
+                    ending.code
+                }
+            }
+        }
+    }
+}
+
+priv fn run(command: Command, args: Vec<str>) -> u8 needs { Web, Children } fails { Misuse } {
+    let o = Options.parse(command, args)?
+    let target = push_url(o)?
+    match command {
+        .Ping => run_ping(o, target)
+        .Until => run_until(o, target)?
+        .Wrap => run_wrap(o, target)?
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.Unsafe } {
+    provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, std.os.KqueueSys, PidFd, Mac, std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() == 0 {
+            std.sys.Stdio.write_out(USAGE) ?? ()
+            return 2
+        }
+        let first = args[0].clone()
+        if first == "--version" || first == "-v" {
+            std.sys.Stdio.write_out("oops-monitor $VERSION (blood)\n") ?? ()
+            return 0
+        }
+        if first == "--help" || first == "-h" {
+            std.sys.Stdio.write_out(USAGE) ?? ()
+            return 0
+        }
+        let command = match first {
+            "ping" => Command.Ping
+            "until" => Command.Until
+            "wrap" => Command.Wrap
+            _ => {
+                std.sys.Stdio.eprintln("unknown subcommand: $first")
+                std.sys.Stdio.write_out(USAGE) ?? ()
+                return 2
+            }
+        }
+        try { run(command, args.slice(1, args.len()))? } catch {
+            Misuse { why } => {
+                std.sys.Stdio.eprintln(why)
+                2
+            }
+        }
+    }
+    }
+}

@@ -1,0 +1,129 @@
+namespace monitor
+
+priv const KEYCHAIN: str = "/System/Library/Keychains/SystemRootCertificates.keychain"
+priv const SETTINGS: str = "/System/Library/Keychains/SystemTrustSettings.plist"
+priv const RTLD_LAZY_LOCAL: i32 = 5
+priv const CERT_TABLE: u32 = 0x80001000
+priv const CERT_HEADER: u64 = 60
+priv const MAX_DER: u64 = 1048576
+priv const NO_SETTINGS: i32 = -25263
+priv const NOT_FOUND: i32 = -25300
+
+/// The file layout or a system answer was not one this loader knows, so the full loader decides.
+@derive(Eq, Show, Copy)
+pub struct Unsure {}
+
+priv shareable extern service Mac {
+    fn dlopen(path: std.ffi.CStr, flags: i32) -> u64 = "dlopen"
+    fn dlsym(handle: u64, name: std.ffi.CStr) -> u64 = "dlsym"
+    fn copy_out(@ptr mut dst: [u8], src: u64, n: u64) -> u64 = "memcpy"
+    @indirect fn list(fp: u64, domain: u32, mut out: u64) -> i32
+    @indirect fn one(fp: u64, a: u64) -> u64
+    @indirect fn two(fp: u64, a: u64, b: u64) -> u64
+    @indirect fn drop(fp: u64, a: u64)
+}
+
+priv fn word(raw: [u8], at: u64) -> u64 fails { Unsure } {
+    if at + 4 > raw.len() { fail Unsure {} }
+    std.bytes.load_u32_be(raw, at).to_u64()
+}
+
+/// Every certificate in a macOS keychain file.
+pub fn keychain_certs(raw: [u8]) -> Vec<Vec<u8>> fails { Unsure } {
+    if raw.len() < 20 || !std.bytes.eq(raw[0..4], "kych") { fail Unsure {} }
+    let schema = word(raw, 12)?
+    let out: Vec<Vec<u8>> = []
+    for t in 0..word(raw, schema + 4)? {
+        let table = schema + word(raw, schema + 8 + t * 4)?
+        if word(raw, table + 4)? != CERT_TABLE.to_u64() { continue }
+        for r in 0..word(raw, table + 8)? {
+            let offset = word(raw, table + 28 + r * 4)?
+            if offset == 0 || offset % 4 != 0 { continue }
+            let record = table + offset
+            let size = word(raw, record + 16)?
+            let start = record + CERT_HEADER
+            if size == 0 { continue }
+            if size > MAX_DER || start + size > raw.len() { fail Unsure {} }
+            out.push(std.slice.to_vec(raw[start..(start + size)]))
+        }
+    }
+    out
+}
+
+/// The SHA-1 names of the roots that macOS trusts with no extra condition. Any key that this
+/// loader does not know makes it unsure.
+pub fn plain_roots(plist: str) -> std.Map<str, bool> fails { Unsure } {
+    if !plist.starts_with("<?xml") { fail Unsure {} }
+    let out: std.Map<str, bool> = std.Map.new()
+    let at: u64 = 0
+    loop {
+        let open = try { std.text.find_from(plist, "<key>", at)? } catch { NotFound {} => break }
+        let end = try { std.text.find_from(plist, "</key>", open)? } catch { _ => fail Unsure {} }
+        let key = plist[(open + 5)..end]
+        match key {
+            "issuerName" | "modDate" | "serialNumber" | "trustList" | "trustVersion" => ()
+            _ => {
+                if key.len() != 40 { fail Unsure {} }
+                out.insert(key.clone(), true)
+            }
+        }
+        at = end
+    }
+    if out.is_empty() { fail Unsure {} }
+    out
+}
+
+priv fn symbol(lib: u64, name: std.ffi.CStr) -> u64 needs { Mac } fails { Unsure } {
+    let found = Mac.dlsym(lib, name)
+    if found == 0 { fail Unsure {} }
+    found
+}
+
+/// Certificates that the user (domain 0) or an administrator (domain 1) gave their own settings.
+priv fn overridden() -> Vec<Vec<u8>> needs { Mac } fails { Unsure } {
+    let sec = Mac.dlopen(c"/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY_LOCAL)
+    let cf = Mac.dlopen(c"/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", RTLD_LAZY_LOCAL)
+    if sec == 0 || cf == 0 { fail Unsure {} }
+    let list = symbol(sec, c"SecTrustSettingsCopyCertificates")?
+    let data = symbol(sec, c"SecCertificateCopyData")?
+    let release = symbol(cf, c"CFRelease")?
+    let count = symbol(cf, c"CFArrayGetCount")?
+    let item = symbol(cf, c"CFArrayGetValueAtIndex")?
+    let length = symbol(cf, c"CFDataGetLength")?
+    let bytes = symbol(cf, c"CFDataGetBytePtr")?
+    let out: Vec<Vec<u8>> = []
+    for domain in [0u32, 1u32] {
+        let certs: u64 = 0
+        let status = Mac.list(list, domain, mut certs)
+        if status == NO_SETTINGS || status == NOT_FOUND { continue }
+        if status != 0 || certs == 0 { fail Unsure {} }
+        defer { Mac.drop(release, certs) }
+        for i in 0..Mac.one(count, certs) {
+            let der = Mac.one(data, Mac.two(item, certs, i))
+            if der == 0 { fail Unsure {} }
+            defer { Mac.drop(release, der) }
+            let size = Mac.one(length, der)
+            if size == 0 || size > MAX_DER { fail Unsure {} }
+            let copy: Vec<u8> = std.Vec.filled(size, 0u8)
+            let _ = Mac.copy_out(mut copy, Mac.one(bytes, der), size)
+            out.push(copy)
+        }
+    }
+    out
+}
+
+/// The roots that come with macOS, read from its own files. A certificate that the user or an
+/// administrator changed is refused here. The full loader then decides about it.
+pub fn quick_roots() -> tls.TrustStore needs { std.sys.Fs, Mac } fails { Unsure } {
+    if !(std.os.target() is .MacOs) { fail Unsure {} }
+    let raw = try { std.sys.Fs.read(KEYCHAIN)? } catch { _ => fail Unsure {} }
+    let text = try { std.sys.Fs.read_text(SETTINGS)? } catch { _ => fail Unsure {} }
+    let trusted = plain_roots(text)?
+    let certs: Vec<Vec<u8>> = []
+    for der in keychain_certs(raw.view_of())? {
+        if trusted.contains(std.enc.hex_str_in(std.crypto.sha1(der.view_of()), .Upper)) { certs.push(der.clone()) }
+    }
+    if certs.len() != trusted.len() { fail Unsure {} }
+    let denied = overridden()?
+    try { tls.TrustStore.from_source(std.sys.RootSource.Der { certs, ca_only: true, denied })? } catch { _ => fail Unsure {} }
+}

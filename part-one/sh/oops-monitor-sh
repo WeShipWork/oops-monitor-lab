@@ -1,0 +1,205 @@
+#!/bin/sh
+set -u
+
+VERSION="0.1.0"
+DEFAULT_ORIGIN="https://oops.weship.work"
+
+usage() {
+  cat <<'EOF'
+oops-monitor - ultra-lightweight heartbeat reporter
+
+Usage:
+  oops-monitor ping --url <url> [--status up|down] [--msg <text>] [--ping <ms>] [--timeout <ms>]
+  oops-monitor until --url <url> --check-http <url> [--interval <ms>] [--deadline <ms>] [--timeout <ms>] [--msg <text>]
+  oops-monitor wrap --url <url> [--timeout <ms>] [--msg <text>] -- <command...>
+EOF
+}
+
+json_escape() {
+  printf '%s' "$1" | tr '\r\n\t' '   ' | sed -e 's/  */ /g' -e 's/^ //' -e 's/ $//' -e 's/\\/\\\\/g' -e 's/"/\\"/g' | cut -c1-512
+}
+
+resolve_url() {
+  if [ -n "$1" ]; then
+    printf '%s' "$1"
+  elif [ -n "$2" ]; then
+    origin="${3:-${OOPS_ORIGIN:-$DEFAULT_ORIGIN}}"
+    origin="${origin%/}"
+    printf '%s/ping/%s' "$origin" "$2"
+  elif [ -n "${OOPS_HEARTBEAT_URL:-}" ]; then
+    printf '%s' "$OOPS_HEARTBEAT_URL"
+  fi
+}
+
+send_heartbeat() {
+  url="$1"
+  status="$2"
+  msg="$3"
+  ping_ms="$4"
+  timeout_s="$5"
+
+  body="{\"status\":\"$status\""
+  if [ -n "$msg" ]; then
+    esc="$(json_escape "$msg")"
+    if [ -n "$esc" ]; then
+      body="$body,\"msg\":\"$esc\""
+    fi
+  fi
+  if [ -n "$ping_ms" ]; then
+    body="$body,\"ping\":$ping_ms"
+  fi
+  body="$body}"
+
+  curl -fsS --max-time "$timeout_s" \
+    -X POST \
+    -H "Content-Type: application/json" \
+    -H "User-Agent: oops-monitor/$VERSION (sh)" \
+    -d "$body" \
+    "$url" >/dev/null
+}
+
+ms_to_sec() {
+  ms="$1"
+  sec=$(( (ms + 999) / 1000 ))
+  [ "$sec" -lt 1 ] && sec=1
+  printf '%s' "$sec"
+}
+
+if [ $# -lt 1 ]; then
+  usage
+  exit 2
+fi
+
+sub="$1"
+shift
+
+case "$sub" in
+  -v|--version)
+    printf 'oops-monitor %s (sh)\n' "$VERSION"
+    exit 0
+    ;;
+  -h|--help)
+    usage
+    exit 0
+    ;;
+  ping)
+    url="" token="" origin="" status="up" msg="" ping_ms="" timeout_ms="5000"
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --url) url="$2"; shift 2 ;;
+        --url=*) url="${1#*=}"; shift ;;
+        --token) token="$2"; shift 2 ;;
+        --token=*) token="${1#*=}"; shift ;;
+        --origin) origin="$2"; shift 2 ;;
+        --origin=*) origin="${1#*=}"; shift ;;
+        --status) status="$2"; shift 2 ;;
+        --status=*) status="${1#*=}"; shift ;;
+        --msg) msg="$2"; shift 2 ;;
+        --msg=*) msg="${1#*=}"; shift ;;
+        --ping) ping_ms="$2"; shift 2 ;;
+        --ping=*) ping_ms="${1#*=}"; shift ;;
+        --timeout) timeout_ms="$2"; shift 2 ;;
+        --timeout=*) timeout_ms="${1#*=}"; shift ;;
+        *) exit 2 ;;
+      esac
+    done
+    target="$(resolve_url "$url" "$token" "$origin")"
+    [ -z "$target" ] && exit 2
+    send_heartbeat "$target" "$status" "$msg" "$ping_ms" "$(ms_to_sec "$timeout_ms")"
+    exit $?
+    ;;
+  until)
+    url="" token="" origin="" check_http="" msg="" interval_ms="250" deadline_ms="60000" timeout_ms="5000"
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --url) url="$2"; shift 2 ;;
+        --url=*) url="${1#*=}"; shift ;;
+        --token) token="$2"; shift 2 ;;
+        --token=*) token="${1#*=}"; shift ;;
+        --origin) origin="$2"; shift 2 ;;
+        --origin=*) origin="${1#*=}"; shift ;;
+        --check-http) check_http="$2"; shift 2 ;;
+        --check-http=*) check_http="${1#*=}"; shift ;;
+        --interval) interval_ms="$2"; shift 2 ;;
+        --interval=*) interval_ms="${1#*=}"; shift ;;
+        --deadline) deadline_ms="$2"; shift 2 ;;
+        --deadline=*) deadline_ms="${1#*=}"; shift ;;
+        --timeout) timeout_ms="$2"; shift 2 ;;
+        --timeout=*) timeout_ms="${1#*=}"; shift ;;
+        --msg) msg="$2"; shift 2 ;;
+        --msg=*) msg="${1#*=}"; shift ;;
+        *) exit 2 ;;
+      esac
+    done
+    target="$(resolve_url "$url" "$token" "$origin")"
+    [ -z "$target" ] || [ -z "$check_http" ] && exit 2
+    tsec="$(ms_to_sec "$timeout_ms")"
+    start_s="$(date +%s)"
+    deadline_s=$(( start_s + (deadline_ms + 999) / 1000 ))
+    sleep_arg="$(awk "BEGIN { printf \"%.3f\", $interval_ms / 1000 }")"
+    while :; do
+      if curl -fsS --max-time "$tsec" "$check_http" >/dev/null 2>&1; then
+        now_s="$(date +%s)"
+        elapsed_ms=$(( (now_s - start_s) * 1000 ))
+        send_heartbeat "$target" "up" "$msg" "$elapsed_ms" "$tsec"
+        exit $?
+      fi
+      now_s="$(date +%s)"
+      if [ "$now_s" -ge "$deadline_s" ]; then
+        elapsed_ms=$(( (now_s - start_s) * 1000 ))
+        send_heartbeat "$target" "down" "until deadline exceeded" "$elapsed_ms" "$tsec" || true
+        exit 1
+      fi
+      sleep "$sleep_arg"
+    done
+    ;;
+  wrap)
+    url="" token="" origin="" msg="" timeout_ms="5000"
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --) shift; break ;;
+        --url) url="$2"; shift 2 ;;
+        --url=*) url="${1#*=}"; shift ;;
+        --token) token="$2"; shift 2 ;;
+        --token=*) token="${1#*=}"; shift ;;
+        --origin) origin="$2"; shift 2 ;;
+        --origin=*) origin="${1#*=}"; shift ;;
+        --msg) msg="$2"; shift 2 ;;
+        --msg=*) msg="${1#*=}"; shift ;;
+        --timeout) timeout_ms="$2"; shift 2 ;;
+        --timeout=*) timeout_ms="${1#*=}"; shift ;;
+        -*) exit 2 ;;
+        *) break ;;
+      esac
+    done
+    target="$(resolve_url "$url" "$token" "$origin")"
+    [ -z "$target" ] || [ $# -eq 0 ] && exit 2
+    tsec="$(ms_to_sec "$timeout_ms")"
+    tmp_err="$(mktemp)"
+    trap 'rm -f "$tmp_err"' EXIT
+    start_s="$(date +%s)"
+    "$@" 2>"$tmp_err"
+    rc=$?
+    now_s="$(date +%s)"
+    elapsed_ms=$(( (now_s - start_s) * 1000 ))
+    if [ -s "$tmp_err" ]; then
+      cat "$tmp_err" >&2
+    fi
+    if [ "$rc" -eq 0 ]; then
+      send_heartbeat "$target" "up" "$msg" "$elapsed_ms" "$tsec" || true
+    else
+      tail_txt="$(tail -c 2048 "$tmp_err")"
+      if [ -n "$tail_txt" ]; then
+        fail_msg="exit $rc: $tail_txt"
+      else
+        fail_msg="exit $rc"
+      fi
+      send_heartbeat "$target" "down" "$fail_msg" "$elapsed_ms" "$tsec" || true
+    fi
+    exit "$rc"
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

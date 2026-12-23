@@ -1,0 +1,172 @@
+namespace monitor
+
+priv const GRACE_NS: u64 = 200000000
+priv const COPY_STEP: u64 = 65536
+priv const FALLBACK_POLL_MS: i32 = 20
+priv const EVFILT_PROC: i16 = -5
+priv const NOTE_EXIT: u32 = 0x80000000
+priv const SYS_PIDFD_OPEN: i64 = 434
+
+bundle Children = { std.os.Libc, std.sys.ProcSys, std.sys.Clock, std.sys.Stdio, std.sys.Signals, std.os.KqueueSys, PidFd }
+
+priv extern service PidFd {
+    fn open_pid(nr: i64, ...pid: i64, flags: i64) -> i64 fails { std.os.Errno } = "syscall"
+}
+
+/// How a wrapped command ended.
+pub struct Ending {
+    pub code: u8
+    pub tail: Tail
+}
+
+/// The child's environment without the monitor's own secrets.
+pub fn scrub(entries: Vec<str>) -> Vec<str> {
+    [e.clone() for e in entries if !e.starts_with("OOPS_HEARTBEAT_URL=") && !e.starts_with("OOPS_TOKEN=")]
+}
+
+/// The shell's exit status for an ending: the code, or 128 plus the signal number.
+pub fn exit_status(exit: std.sys.Exit) -> u8 {
+    match exit {
+        .Code(code) => code
+        .Signal(number) => 128 + (number & 0x7f)
+        .Unknown => 1
+    }
+}
+
+priv fn errno_fault(code: i32, name: str) -> std.sys.IoError { std.sys.io_of(code, name) }
+
+/// A close-on-exec pipe as `(read, write)`.
+priv fn open_pipe() -> (std.os.Fd, std.os.Fd) needs { std.os.Libc, std.sys.ProcSys } fails { std.os.Errno } {
+    let pair = std.sys.PipePair { read: -1, write: -1 }
+    if std.os.target() is .Linux {
+        let _ = std.sys.ProcSys.pipe2(mut pair, std.os.O_CLOEXEC)?
+    } else {
+        let _ = std.sys.ProcSys.pipe(mut pair)?
+        std.sys.close_on_exec(pair.read)?
+        std.sys.close_on_exec(pair.write)?
+    }
+    (std.os.from_raw(pair.read), std.os.from_raw(pair.write))
+}
+
+/// Starts the command with its stderr on `write_end`. Signals that the watcher holds go back to
+/// their defaults in the child.
+priv fn launch(argv: Vec<str>, envp: Vec<str>, write_end: i32) -> i32 needs { std.sys.ProcSys } fails { std.sys.IoError } {
+    let actions = std.sys.SpawnActions { words: [0; 12] }
+    let attrs = std.sys.SpawnAttrs { words: [0; 48] }
+    let pid = std.sys.SpawnPid { value: 0 }
+    let _ = std.sys.ProcSys.actions_init(mut actions)
+    let _ = std.sys.ProcSys.attrs_init(mut attrs)
+    let _ = std.sys.ProcSys.actions_dup(mut actions, write_end, 2)
+    let held = std.sys.WatchedSpawn.hold()
+    let defaults = std.sys.SigSet { words: [0; 16] }
+    defaults.words[0] = held.sigdef
+    let none = std.sys.SigSet { words: [0; 16] }
+    let mask = std.sys.SigSet { words: [0; 16] }
+    let _ = std.sys.ProcSys.sigmask(std.sys.SIG_BLOCK, mut none, mut mask)
+    mask.words[0] = mask.words[0] & ~held.unblock
+    let _ = std.sys.ProcSys.attrs_sigdefault(mut attrs, mut defaults)
+    let _ = std.sys.ProcSys.attrs_sigmask(mut attrs, mut mask)
+    let _ = std.sys.ProcSys.attrs_flags(mut attrs, std.sys.SPAWN_SETSIGDEF | std.sys.SPAWN_SETSIGMASK)
+    let code = try { std.sys.ProcSys.spawn_attrs(mut pid, argv[0], .Some(actions), .Some(attrs), argv, envp)? } catch { std.os.Errno { code } => code }
+    std.sys.WatchedSpawn.release(move held)
+    let _ = std.sys.ProcSys.actions_destroy(mut actions)
+    let _ = std.sys.ProcSys.attrs_destroy(mut attrs)
+    if code != 0 { fail errno_fault(code, argv[0]) }
+    pid.value
+}
+
+/// A descriptor that becomes readable when `pid` exits, or -1 when the system has none.
+priv fn exit_event(pid: i32) -> i32 needs { std.os.Libc, std.os.KqueueSys, PidFd } {
+    if std.os.target() is .Linux {
+        return (PidFd.open_pid(SYS_PIDFD_OPEN, pid.to_i64(), 0) ?? -1).to_i32()
+    }
+    let queue = std.os.KqueueSys.kqueue() ?? -1
+    if queue < 0 { return -1 }
+    std.sys.close_on_exec(queue) ?? ()
+    let change = std.os.Kevent64.change(pid.to_u64(), EVFILT_PROC, std.os.EV_ADD | std.os.EV_ONESHOT, 0)
+    change.fflags = NOTE_EXIT
+    let receipt = std.os.Kevent64.zero()
+    let n = std.os.KqueueSys.kevent64_one(queue, change, 1, mut receipt, 1, std.os.KEVENT_FLAG_ERROR_EVENTS, .None) ?? -1
+    if n != 0 {
+        std.sys.close_raw(queue)
+        return -1
+    }
+    queue
+}
+
+/// Collects the child if it has ended.
+priv fn reap(pid: i32) -> Option<std.sys.Exit> needs { std.sys.ProcSys } {
+    let status = std.sys.SpawnStatus { value: 0 }
+    let got = try { std.sys.ProcSys.wait(pid, mut status, std.sys.WNOHANG)? } catch {
+        std.os.Errno { code } => if code == std.os.EINTR { 0 } else { return .Some(std.sys.Exit.Unknown) }
+    }
+    if got == pid { .Some(std.sys.wait_exit(status.value)) } else { .None }
+}
+
+/// Copies waiting stderr bytes to this process's stderr and the tail. False once the pipe is closed.
+priv fn copy_stderr(from: std.os.Fd, mut chunk: std.bytes.Bytes, mut tail: Tail) -> bool needs { std.os.Libc, std.sys.Stdio } {
+    chunk.clear()
+    let n = try { chunk.read_from_borrowed_fd_upto(from.borrow(), COPY_STEP)? } catch {
+        std.os.Errno { code } => { return code == std.os.EAGAIN || code == std.os.EINTR }
+    }
+    if n == 0 { return false }
+    std.sys.Stdio.write_err_bytes(chunk.view_of()) ?? ()
+    tail.push(chunk.view_of())
+    true
+}
+
+/// Follows a started child until it ends and its stderr closes, or until the grace period after
+/// its end runs out.
+priv fn follow(pid: i32, errors: std.os.Fd, watcher: std.sys.SignalWatcher, exit_fd: i32) -> Ending needs { Children } {
+    let tail = Tail.new()
+    let chunk = std.bytes.Bytes.with_capacity(COPY_STEP)
+    let signal_fd = if std.sys.Signals.poll_fd(watcher) is .Some(fd) { fd.raw_fd() } else { -1 }
+    let open = true
+    let ended: Option<std.sys.Exit> = .None
+    let grace_end: u64 = 0
+    while open || ended is .None {
+        let wait_ms = if ended is .Some(_) {
+            std.os.remaining_ms(grace_end, std.sys.Clock.now())
+        } else if exit_fd < 0 {
+            FALLBACK_POLL_MS
+        } else {
+            -1
+        }
+        if ended is .Some(_) && wait_ms == 0 { break }
+        let batch = std.os.poll_batch(if open { errors.borrow().raw_fd() } else { -1 }, std.os.POLLIN)
+        batch.items[1] = std.os.PollFd { fd: signal_fd, events: std.os.POLLIN, revents: 0 }
+        batch.items[2] = std.os.PollFd { fd: if ended is .None { exit_fd } else { -1 }, events: std.os.POLLIN, revents: 0 }
+        let _ = std.os.Libc.poll(mut batch, std.ffi.CNfds.from_u64(3), wait_ms) ?? 0
+        if batch.items[1].revents != 0 {
+            while (std.sys.Signals.try_recv(watcher) ?? .None) is .Some(s) {
+                if ended is .None { let _ = std.sys.ProcSys.kill(pid, s.number()) }
+            }
+        }
+        if open && batch.items[0].revents != 0 { open = copy_stderr(errors, mut chunk, mut tail) }
+        if ended is .None && (exit_fd < 0 || batch.items[2].revents != 0) {
+            ended = reap(pid)
+            grace_end = std.sys.Clock.now() + GRACE_NS
+        }
+    }
+    Ending { code: exit_status(ended ?? std.sys.Exit.Unknown), tail }
+}
+
+/// Runs a command with inherited stdin and stdout, a copied stderr, and forwarded signals.
+pub fn run_command(argv: Vec<str>, envp: Vec<str>, watcher: std.sys.SignalWatcher) -> Ending needs { Children } fails { std.sys.IoError } {
+    let made: Result<(std.os.Fd, std.os.Fd), std.os.Errno> = try { .Ok(open_pipe()?) } catch { e => .Err(e) }
+    match move made {
+        .Err(e) => fail errno_fault(e.code, argv[0])
+        .Ok(ends) => {
+            let (errors, writer) = ends
+            defer std.os.close_quiet(move errors)
+            let started = try launch(argv, envp, writer.borrow().raw_fd())
+            std.os.close_quiet(move writer)
+            let pid = started?
+            std.os.fcntl_nonblocking(errors.borrow().raw_fd(), true) ?? ()
+            let exit_fd = exit_event(pid)
+            let ending = follow(pid, errors, watcher, exit_fd)
+            if exit_fd >= 0 { std.sys.close_raw(exit_fd) }
+            ending
+        }
+    }
+}

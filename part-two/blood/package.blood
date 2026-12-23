@@ -1,0 +1,10 @@
+Package {
+    name: "monitor"
+    version: "0.2.0"
+    entry: "monitor.main"
+    ffi: Ffi { symbols: ["syscall", "dlopen", "dlsym", "memcpy", "@indirect"] }
+    deps: [
+        Dep { name: "tls", source: .Blood, caps: [.Fs] }
+        Dep { name: "tls.io", source: .Blood, caps: [.Fs, .Net] }
+    ]
+}

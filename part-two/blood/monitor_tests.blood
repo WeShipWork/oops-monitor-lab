@@ -1,0 +1,83 @@
+namespace monitor
+
+test "collapse joins whitespace and replaces invalid bytes" {
+    assert collapse("  a \t\n b  ") == "a b"
+    assert collapse([97u8, 255u8, 98u8]) == "a\u{FFFD}b"
+}
+
+test "head and tail limits cut between characters" {
+    let long = ""
+    for _ in 0..510 { long.push("a") }
+    assert cap_head("$long🌍xxxxx") == long
+    let globes = ""
+    for _ in 0..300 { globes.push("🌍") }
+    let capped = cap_tail("exit 7", "$globes FINISH")
+    assert capped.len() <= MAX_MESSAGE
+    assert capped.starts_with("exit 7: ...🌍")
+    assert capped.ends_with("🌍 FINISH")
+    assert cap_tail("exit 1", " \n") == "exit 1"
+    assert cap_tail("exit 1", "boom\n") == "exit 1: boom"
+}
+
+test "tail keeps the last raw bytes" {
+    let t = Tail.new()
+    for _ in 0..3000 { t.push("x") }
+    t.push("end")
+    assert t.view().len() == MAX_TAIL
+    assert t.view()[MAX_TAIL - 1] == 'd'
+}
+
+test "payload escapes text and omits empty fields" {
+    assert payload("up", "", .None).to_str()? == "{\"status\":\"up\"}"
+    assert payload("down", "a\"b\u{1}", .Some(7)).to_str()? == "{\"status\":\"down\",\"msg\":\"a\\\"b\\u0001\",\"ping\":7}"
+}
+
+test "urls parse and refuse" {
+    let u = Url.parse("http://127.0.0.1:8080?x=1#f")?
+    assert !u.secure && u.host == "127.0.0.1" && u.port == 8080 && u.target == "/?x=1"
+    assert Url.parse("https://[::1]/a")?.authority() == "[::1]"
+    assert (try Url.parse("ftp://a/")).is_err()
+    assert (try Url.parse("http://a:0/")).is_err()
+    assert (try Url.parse("http://u@a/")).is_err()
+    assert (try Url.parse("nope")).is_err()
+    assert (try Url.parse("http://a/b\r\nX: 1")).is_err()
+}
+
+test "redirects resolve" {
+    let base = Url.parse("http://a:81/x/y?q")?
+    assert base.follow("/z")?.text() == "http://a:81/z"
+    assert base.follow("z")?.text() == "http://a:81/x/z"
+    assert base.follow("//b/z")?.text() == "http://b/z"
+    assert base.follow("https://b/z")?.text() == "https://b/z"
+}
+
+test "token is percent encoded" {
+    assert token_url(" https://o/ ", " a/b?c~ ") == "https://o/ping/a%2Fb%3Fc~"
+}
+
+test "no_proxy matches hosts and domains" {
+    let u = Url.parse("http://api.example.com:81/")?
+    assert proxy_exempt("other, example.com", u)
+    assert proxy_exempt(".example.com:81", u)
+    assert !proxy_exempt("example.com:82", u)
+    assert !proxy_exempt("ample.com", u)
+    assert proxy_exempt("*", u)
+}
+
+test "a trust settings file with an unknown key is not used" {
+    let head = "<?xml version=\"1.0\"?><plist><dict><key>trustList</key><dict>"
+    let name = "3B166C3B7DC4B751C9FE2AFAB9135641E388E186"
+    assert plain_roots("$head<key>$name</key><dict><key>modDate</key></dict>")?.contains(name)
+    assert (try plain_roots("$head<key>$name</key><dict><key>trustSettings</key></dict>")) is .Err(_)
+    assert (try plain_roots(head)) is .Err(_)
+    assert (try plain_roots("bplist00")) is .Err(_)
+}
+
+test "a damaged keychain file is refused" {
+    assert (try keychain_certs("")) is .Err(_)
+    assert (try keychain_certs("not a keychain file at all")) is .Err(_)
+    let cut: Vec<u8> = std.slice.to_vec("kych")
+    for _ in 0..8 { cut.push(0) }
+    for b in [0u8, 0u8, 0u8, 20u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 9u8] { cut.push(b) }
+    assert (try keychain_certs(cut.view_of())) is .Err(_)
+}

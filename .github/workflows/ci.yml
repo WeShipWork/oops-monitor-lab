@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, runner: ubuntu-24.04 }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build every client
+        run: docker build -t oops-monitor-lab .
+      - name: Check part two
+        run: docker run --rm oops-monitor-lab node lab.mjs check part-two
+      - name: Check part one
+        run: docker run --rm oops-monitor-lab node lab.mjs check part-one
+      - name: Forged certificate
+        run: docker run --rm oops-monitor-lab bash harness/forged-certificate.sh
+      - name: Try the benchmark
+        run: docker run --rm oops-monitor-lab node lab.mjs bench --only startup,ping

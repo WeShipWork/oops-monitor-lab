@@ -1,0 +1,3599 @@
+{
+ "blood": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=205ms hb=204ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=4ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-blood%2F..%2Finjected%3Fx%3D1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=805ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=403ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=85ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=201ms wall=203ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 24.998685999999992,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 21.005567000000013,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 131.67469,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 252.546874,
+     "early": 1.5772049999999922,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 202.57179300000007,
+     "reported": 200,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 83.26123099999995
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 42.676127000000065
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 42.490743000000066
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 46.017296999999985
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "bun-aot": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=50ms hb=49ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=7ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-bun-aot%2F..%2Finjected%3Fx%3D1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=810ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=408ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=91ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=203ms wall=206ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 28.349023000000003,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 52.684634999999986,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 135.42683900000003,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 260.74849900000004,
+     "early": 3.062114000000008,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 54.914372999999955,
+     "reported": 44,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 95.6108999999999
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 85.61451699999998
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 44.104157999999984
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 44.19349599999998
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "bun": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=55ms hb=54ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=5ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-bun%2F..%2Finjected%3Fx%3D1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=808ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=410ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=87ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=202ms wall=205ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 32.257306,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 26.964495,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 134.826142,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 259.734406,
+     "early": 7.517132000000004,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 55.125801000000024,
+     "reported": 43,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 84.95606699999996
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 45.69723899999997
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 86.79428499999995
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 84.758058
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "deno": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=56ms hb=55ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=10ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-deno%2F..%2Finjected%3Fx%3D1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=812ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=431ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=104ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=209ms wall=215ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 55.330606999999986,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 73.83021499999995,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 143.336546,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 266.3072209999999,
+     "early": 7.0679850000000215,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 59.21959700000002,
+     "reported": 49,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 95.95630000000006
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 54.79116399999998
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 94.5455199999999
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 99.68186500000002
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "go": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=205ms hb=204ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=4ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-go%2F..%2Finjected%3Fx=1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=806ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=405ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=85ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=202ms wall=203ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 170.847556,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 62.648225000000025,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 133.01725900000002,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 254.09220299999993,
+     "early": 2.827935000000025,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 205.32534999999996,
+     "reported": 201,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 88.63525400000003
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 86.31076199999984
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 87.8350469999998
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 85.66768699999989
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "node-base": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=60ms hb=58ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=22ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-node-base%2F..%2Finjected%3Fx%3D1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=816ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=426ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=103ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=204ms wall=216ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 45.502815999999996,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 57.889320999999995,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 144.08337499999993,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 270.67910900000004,
+     "early": 14.842880000000036,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 65.07931299999996,
+     "reported": 44,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 107.03965700000003
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 60.775634999999966
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 106.13994300000013
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 100.75333599999999
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "rust-awslc-platform": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=210ms hb=208ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=2ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-rust-awslc-platform%2F..%2Finjected%3Fx%3D1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=811ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=406ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=89ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=202ms wall=203ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 61.035304,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 73.68532099999999,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 137.420679,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 252.58427299999994,
+     "early": 1.2650229999999283,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 206.06503800000007,
+     "reported": 202,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 43.317656000000056
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 44.41933700000004
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 87.80141300000014
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 44.421794999999975
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "rust-ring-platform": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=213ms hb=212ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=2ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-rust-ring-platform%2F..%2Finjected%3Fx%3D1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=812ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=406ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=89ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=202ms wall=204ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 30.053148999999962,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 28.813962000000004,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 137.41713700000003,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 253.25318200000004,
+     "early": 1.0661380000000236,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 205.40533900000003,
+     "reported": 203,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 44.67376700000011
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 88.23760199999992
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 44.378335000000106
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 46.47310799999991
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "rust-ring-webpki": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=209ms hb=208ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=2ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-rust-ring-webpki%2F..%2Finjected%3Fx%3D1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=811ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=406ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=89ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=203ms wall=205ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 26.871988000000044,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 42.154304999999965,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 136.01685800000007,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 253.25276600000007,
+     "early": 0.998384000000101,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 206.31721800000014,
+     "reported": 203,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 43.51729099999989
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 44.95873900000015
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 47.26006400000006
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 85.3295790000002
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "sh-base": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=210ms hb=208ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=5ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/%74%6F%6B%65%6E%50%65%72%63%65%6E%74%45%6E%63%6F%64%65%64%2D%73%68%2D%62%61%73%65%2F%2E%2E%2F%69%6E%6A%65%63%74%65%64%3F%78%3D%31\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=826ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=410ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=98ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=210ms wall=215ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 49.872454000000005,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 49.902331000000004,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 140.8365,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 258.86684,
+     "early": 2.3145340000000374,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 207.86966300000006,
+     "reported": 0,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 94.936332
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 55.89838600000007
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 54.04808400000002
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 50.96692700000017
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ },
+ "zig": {
+  "checks": {
+   "tailKeepsLastLine": {
+    "pass": true,
+    "detail": "exit=3 len=512 tail=\"dding padding FINAL-ERROR-LINE\""
+   },
+   "utf8At512": {
+    "pass": true,
+    "detail": "exit=0 sig=null len=511"
+   },
+   "grandchildHoldsStderr": {
+    "pass": true,
+    "detail": "exit=4 wall=210ms hb=206ms"
+   },
+   "childSignalExitCode": {
+    "pass": true,
+    "detail": "exit=143 msg=\"exit 143\""
+   },
+   "sigtermForwarded": {
+    "pass": true,
+    "detail": "exit=143 orphan=false hb=down"
+   },
+   "stderrStreamsLive": {
+    "pass": true,
+    "detail": "firstStderr=2ms"
+   },
+   "secretEnvScrubbed": {
+    "pass": true,
+    "detail": "stdout=\"URL=|TOK=\" hb=up"
+   },
+   "postNoRedirect": {
+    "pass": true,
+    "detail": "exit=1 followed=false"
+   },
+   "tokenPercentEncoded": {
+    "pass": true,
+    "detail": "path=\"/ping/tokenPercentEncoded-zig%2F..%2Finjected%3Fx%3D1\""
+   },
+   "hungCheckTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=807ms hb=down"
+   },
+   "hungHeartbeatTimeout": {
+    "pass": true,
+    "detail": "exit=1 wall=407ms"
+   },
+   "lateReadinessRejected": {
+    "pass": true,
+    "detail": "exit=1 wall=87ms hb=down"
+   },
+   "controlCharsJson": {
+    "pass": true,
+    "detail": "valid"
+   },
+   "quoteAt512": {
+    "pass": true,
+    "detail": "valid len=512"
+   },
+   "statusValidation": {
+    "pass": true,
+    "detail": "exit=2 sent=false"
+   },
+   "proxyEnvHonored": {
+    "pass": true,
+    "detail": "via proxy (POST)"
+   },
+   "spawnMissing": {
+    "pass": true,
+    "detail": "exit=127 hb=down"
+   },
+   "untilElapsedPrecision": {
+    "pass": true,
+    "detail": "reported=206ms wall=209ms"
+   }
+  },
+  "extra": {
+   "HTTP_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "http_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "requests": [
+      {
+       "url": "http://heartbeat.invalid/ping/probe",
+       "method": "POST",
+       "body": {
+        "status": "up"
+       }
+      }
+     ]
+    }
+   },
+   "NO_PROXY": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "no_proxy": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "received": 1
+    }
+   },
+   "post307": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "post308": {
+    "pass": true,
+    "detail": {
+     "code": 1,
+     "received": 1
+    }
+   },
+   "getRedirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "paths": [
+      "/to-ready",
+      "/ready",
+      "/report"
+     ]
+    }
+   },
+   "untrustedCertificate": {
+    "pass": true,
+    "detail": {
+     "code": 1
+    }
+   },
+   "responsebrotli": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "responsegzip": {
+    "pass": true,
+    "detail": {
+     "code": 0
+    }
+   },
+   "publicDirect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 0,
+     "ms": 26.485051999999996,
+     "status": "up"
+    }
+   },
+   "publicConnect": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "tunnels": 1,
+     "ms": 33.43919600000004,
+     "status": "up"
+    }
+   },
+   "invalid--timeoutnan": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--interval-1": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadline0": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "invalid--deadlinebad": {
+    "pass": true,
+    "detail": {
+     "code": 2,
+     "received": 0
+    }
+   },
+   "hangingCheck": {
+    "pass": true,
+    "detail": {
+     "ms": 132.09965999999997,
+     "code": 1,
+     "status": "down"
+    }
+   },
+   "messageHead": {
+    "pass": true,
+    "detail": {
+     "size": 510,
+     "ping": 0
+    }
+   },
+   "scrubbedEnv": {
+    "pass": true,
+    "detail": {
+     "code": 0,
+     "scrubbed": true
+    }
+   },
+   "fiveMiBPipe": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "fiveMiBFile": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "stderrBytes": 5243512,
+     "digest": "92f8fb4c299a82be6dd0bcd9dbbf113d0a23c8e50220076a8cb76a37bea5249e",
+     "messageBytes": 510,
+     "end": "🌍🌍🌍🌍 FINISH"
+    }
+   },
+   "rawWindow": {
+    "pass": true,
+    "detail": {
+     "code": 5,
+     "stderr": 2810,
+     "message": "exit 5: left right"
+    }
+   },
+   "liveBinary": {
+    "pass": true,
+    "detail": {
+     "ms": 254.73025800000005,
+     "early": 2.182068999999956,
+     "bytes": "0001ff0a656e64"
+    }
+   },
+   "inheritedPipe": {
+    "pass": true,
+    "detail": {
+     "ms": 204.8357259999998,
+     "reported": 202,
+     "code": 4
+    }
+   },
+   "signalExit": {
+    "pass": true,
+    "detail": {
+     "code": 138,
+     "expected": 138
+    }
+   },
+   "trapSIGHUP": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 86.06103299999995
+    }
+   },
+   "trapSIGINT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 49.32700199999999
+    }
+   },
+   "trapSIGQUIT": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 86.86624000000006
+    }
+   },
+   "trapSIGTERM": {
+    "pass": true,
+    "detail": {
+     "code": 7,
+     "killed": null,
+     "sent": true,
+     "ms": 88.57320200000004
+    }
+   },
+   "failedReportKeepsExit": {
+    "pass": true,
+    "detail": {
+     "code": 12,
+     "received": 1
+    }
+   }
+  }
+ }
+}

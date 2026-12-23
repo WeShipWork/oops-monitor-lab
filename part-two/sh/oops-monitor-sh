@@ -1,0 +1,254 @@
+#!/bin/sh
+set -uf
+
+VERSION="0.1.0"
+DEFAULT_ORIGIN="https://oops.weship.work"
+
+usage() {
+  cat <<'EOF'
+oops-monitor - ultra-lightweight heartbeat reporter
+
+Usage:
+  oops-monitor ping --url <url> [--status up|down] [--msg <text>] [--ping <ms>] [--timeout <ms>]
+  oops-monitor until --url <url> --check-http <url> [--interval <ms>] [--deadline <ms>] [--timeout <ms>] [--msg <text>]
+  oops-monitor wrap --url <url> [--timeout <ms>] [--msg <text>] -- <command...>
+EOF
+}
+
+now() {
+  if [ -r /proc/uptime ]; then
+    read -r NOW _ </proc/uptime
+    frac=1${NOW#*.}
+    NOW=$((${NOW%.*} * 1000 + (frac - 100) * 10))
+  else
+    NOW=$(date +%s%N)
+    case $NOW in *N) NOW=${NOW%N}000 ;; *) NOW=${NOW%??????} ;; esac
+  fi
+}
+
+seconds() {
+  frac=$((1000 + $1 % 1000))
+  SECS=$(($1 / 1000)).${frac#1}
+}
+
+number() {
+  case $1 in '' | *[!0-9]*) exit 2 ;; esac
+  NUMBER=$1
+  while [ "${NUMBER#0}" != "$NUMBER" ] && [ ${#NUMBER} -gt 1 ]; do NUMBER=${NUMBER#0}; done
+  [ ${#NUMBER} -le "$3" ] && [ "$NUMBER" -ge "$2" ] || exit 2
+}
+
+shape() {
+  LC_ALL=C tr '\000-\037\177' ' ' | LC_ALL=C awk -v pre="$1" '
+    { s = s $0 }
+    END {
+      gsub(/ +/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s)
+      max = 512
+      if (pre == "") {
+        if (length(s) > max) {
+          end = max
+          while (substr(s, end + 1, 1) ~ /[\200-\277]/) end--
+          s = substr(s, 1, end)
+        }
+      } else if (s == "") s = pre
+      else if (length(pre) + 2 + length(s) <= max) s = pre ": " s
+      else {
+        start = length(s) + length(pre) + 6 - max
+        while (substr(s, start, 1) ~ /[\200-\277]/) start++
+        s = pre ": ..." substr(s, start)
+      }
+      gsub(/["\\]/, "\\\\&", s)
+      printf "%s", s
+    }'
+}
+
+message() {
+  [ ${#1} -gt 128 ] && { MESSAGE=$(printf '%s' "$1" | shape ''); return; }
+  case $1 in
+    *[\"\\]* | *[[:cntrl:]]*) MESSAGE=$(printf '%s' "$1" | shape '') ;;
+    *)
+      IFS=' '
+      set -- $1
+      MESSAGE=$*
+      unset IFS
+      ;;
+  esac
+}
+
+encode() {
+  case $1 in
+    *[!A-Za-z0-9_.~-]*)
+      ENCODED=$(printf '%s' "$1" | LC_ALL=C od -An -v -tx1 | tr -d '\n' | tr a-f A-F | sed 's/ /%/g')
+      ;;
+    *) ENCODED=$1 ;;
+  esac
+}
+
+resolve() {
+  TARGET=$url
+  if [ -z "$TARGET" ] && [ -z "$token" ]; then
+    trim "${OOPS_HEARTBEAT_URL:-}"
+    TARGET=$TRIMMED
+    trim "${OOPS_TOKEN:-}"
+    token=$TRIMMED
+  fi
+  if [ -z "$TARGET" ] && [ -n "$token" ]; then
+    trim "${origin:-${OOPS_ORIGIN:-$DEFAULT_ORIGIN}}"
+    while [ "${TRIMMED%/}" != "$TRIMMED" ]; do TRIMMED=${TRIMMED%/}; done
+    encode "$token"
+    TARGET=$TRIMMED/ping/$ENCODED
+  fi
+  web "$TARGET"
+}
+
+trim() {
+  TRIMMED=${1#"${1%%[![:space:]]*}"}
+  TRIMMED=${TRIMMED%"${TRIMMED##*[![:space:]]}"}
+}
+
+web() {
+  case $1 in [hH][tT][tT][pP]://?* | [hH][tT][tT][pP][sS]://?*) ;; *) exit 2 ;; esac
+}
+
+proxies() {
+  [ -n "${http_proxy:-}" ] || [ -z "${HTTP_PROXY:-}" ] || export http_proxy="$HTTP_PROXY"
+  export no_proxy="${no_proxy:-${NO_PROXY:-}},localhost,127.0.0.1,::1"
+}
+
+web_ok() {
+  seconds "$1"
+  shift
+  code=$(curl -q -g -s -o /dev/null -w '%{http_code}' --max-filesize 4096 --proto =http,https --max-time "$SECS" "$@")
+  case $code in 2??) return 0 ;; *) return 1 ;; esac
+}
+
+report() {
+  body="{\"status\":\"$1\""
+  [ -z "$2" ] || body="$body,\"msg\":\"$2\""
+  [ -z "$3" ] || body="$body,\"ping\":$3"
+  web_ok "$timeout" -H 'Content-Type: application/json' -A "oops-monitor/$VERSION (sh)" --data-binary "$body}" --url "$TARGET"
+}
+
+until_ready() {
+  now
+  start=$NOW
+  while :; do
+    left=$((deadline - NOW + start))
+    [ "$left" -gt 0 ] || break
+    [ "$left" -lt "$timeout" ] || left=$timeout
+    if web_ok "$left" -L --max-redirs 10 --url "$check"; then ready=1; else ready=0; fi
+    now
+    elapsed=$((NOW - start))
+    if [ "$ready" = 1 ] && [ "$elapsed" -le "$deadline" ]; then
+      report up "$MESSAGE" "$elapsed"
+      return
+    fi
+    left=$((deadline - elapsed))
+    [ "$left" -gt 0 ] || break
+    [ "$left" -lt "$interval" ] || left=$interval
+    seconds "$left"
+    sleep "$SECS"
+    now
+  done
+  report down 'until deadline exceeded' "$((NOW - start))"
+  return 1
+}
+
+launch() {
+  if [ -z "${BASH_VERSION:-}" ] && env --default-signal=INT true 2>/dev/null; then
+    env -u OOPS_HEARTBEAT_URL -u OOPS_TOKEN --default-signal=INT --default-signal=QUIT "$@" <&3 2>"$dir/err" 3<&- &
+  elif [ -n "${BASH_VERSION:-}" ] && [ ! -t 0 ]; then
+    set -m
+    (unset OOPS_HEARTBEAT_URL OOPS_TOKEN && exec "$@") <&3 2>"$dir/err" 3<&- &
+    set +m
+  else
+    perl -e '$SIG{INT} = $SIG{QUIT} = "DEFAULT"; delete @ENV{"OOPS_HEARTBEAT_URL", "OOPS_TOKEN"}; exec { $ARGV[0] } @ARGV; exit 127' -- "$@" <&3 2>"$dir/err" 3<&- &
+  fi
+  child=$!
+}
+
+wrap() {
+  now
+  start=$NOW
+  if ! command -v "$1" >/dev/null 2>&1; then
+    message "spawn failed: $1 was not found"
+    report down "$MESSAGE" 0
+    return 127
+  fi
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/oops-monitor.XXXXXX") || return 1
+  mkfifo "$dir/err" "$dir/copy"
+  tail -c 2048 <"$dir/copy" >"$dir/tail" &
+  keeper=$!
+  (trap '' PIPE HUP INT QUIT TERM; exec tee "$dir/copy" <"$dir/err" >&2 2>/dev/null) &
+  pump=$!
+  exec 3<&0
+  interrupted=0
+  child=
+  for signal in HUP INT QUIT TERM; do
+    trap "interrupted=1; [ -z \"\$child\" ] || kill -$signal \"\$child\" 2>/dev/null" "$signal"
+  done
+  launch "$@"
+  while :; do
+    wait "$child"
+    rc=$?
+    [ "$interrupted" = 1 ] || break
+    interrupted=0
+  done
+  now
+  elapsed=$((NOW - start))
+  (sleep 0.2; kill -KILL "$pump") >/dev/null 2>&1 &
+  killer=$!
+  wait "$pump" 2>/dev/null
+  kill "$killer" 2>/dev/null
+  wait "$keeper" 2>/dev/null
+  if [ "$rc" = 0 ]; then
+    report up "$MESSAGE" "$elapsed"
+  else
+    report down "$(shape "exit $rc" <"$dir/tail")" "$elapsed"
+  fi
+  rm -f "$dir/err" "$dir/copy" "$dir/tail"
+  rmdir "$dir"
+  return "$rc"
+}
+
+command=${1:-}
+case $command in
+  -v | --version) echo "oops-monitor $VERSION (sh)"; exit 0 ;;
+  -h | --help) usage; exit 0 ;;
+  ping | until | wrap) shift ;;
+  *) usage; exit 2 ;;
+esac
+
+url='' token='' origin='' check='' status=up ping='' MESSAGE=''
+timeout=5000 interval=250 deadline=60000
+while [ $# -gt 0 ]; do
+  case $command:$1 in
+    wrap:--) shift; break ;;
+    wrap:-*) ;;
+    wrap:*) break ;;
+  esac
+  case $1 in
+    --*=*) name=${1%%=*} value=${1#*=}; shift ;;
+    *) [ $# -ge 2 ] || exit 2; name=$1 value=$2; shift 2 ;;
+  esac
+  case $command:$name in
+    *:--url) trim "$value"; url=$TRIMMED ;;
+    *:--token) trim "$value"; token=$TRIMMED ;;
+    *:--origin) origin=$value ;;
+    *:--msg) message "$value" ;;
+    *:--timeout) number "$value" 1 9; timeout=$NUMBER ;;
+    ping:--status) case $value in up | down) status=$value ;; *) exit 2 ;; esac ;;
+    ping:--ping) number "$value" 0 15; ping=$NUMBER ;;
+    until:--check-http) trim "$value"; check=$TRIMMED ;;
+    until:--interval) number "$value" 1 9; interval=$NUMBER ;;
+    until:--deadline) number "$value" 1 9; deadline=$NUMBER ;;
+    *) exit 2 ;;
+  esac
+done
+
+resolve
+case $command in
+  ping) proxies; report "$status" "$MESSAGE" "$ping" ;;
+  until) web "$check"; proxies; until_ready ;;
+  wrap) [ $# -gt 0 ] || exit 2; (proxies); wrap "$@" ;;
+esac

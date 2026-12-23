@@ -1,0 +1,22 @@
+[package]
+name = "oops-monitor"
+version = "0.2.0"
+edition = "2024"
+
+[features]
+default = ["ring", "platform-verifier"]
+ring = ["rustls/ring"]
+awslc = ["rustls/aws_lc_rs"]
+platform-verifier = ["ureq/platform-verifier"]
+webpki-roots = ["ureq/rustls-webpki-roots"]
+
+[dependencies]
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

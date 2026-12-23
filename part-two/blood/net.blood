@@ -1,0 +1,374 @@
+namespace monitor
+
+pub const VERSION: str = "0.2.0"
+priv const MAX_HEAD: u64 = 65536
+priv const MAX_DRAIN: u64 = 4096
+priv const READ_STEP: u64 = 16384
+
+bundle Web = { std.sys.Net, std.sys.Dns, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.TlsRoots, std.sys.Fs, std.os.Libc, Mac, std.tasks.Tasks }
+
+@derive(Eq, Show)
+pub enum Fault {
+    Timeout
+    Failed { why: str }
+    /// The server's certificate was refused.
+    Untrusted { why: str }
+}
+
+pub fn Fault.text(f: Fault) -> str {
+    match f { .Timeout => "request timed out", .Failed(why) | .Untrusted(why) => why.clone() }
+}
+
+priv fn io_fault(e: std.sys.IoError) -> Fault {
+    if e.kind is .TimedOut { Fault.Timeout } else { Fault.Failed(std.text.show(e)) }
+}
+
+/// The part of a response the monitor uses.
+pub struct Reply {
+    pub status: u16
+    pub location: Option<str>
+}
+
+pub fn Reply.ok(r: Reply) -> bool { r.status >= 200 && r.status < 300 }
+
+/// Trust roots, loaded on the first `https` request and kept for later ones. `quick` says that
+/// they came from `quick_roots`, so a refused certificate gets a second look with the full set.
+pub struct Client { priv roots: Option<tls.TrustStore>, priv quick: bool }
+
+pub fn Client.new() -> Client { Client { roots: .None, quick: false } }
+
+priv struct Head {
+    reply: Reply
+    body_at: u64
+    length: Option<u64>
+    chunked: bool
+}
+
+priv fn header_value(line: str, name: str) -> Option<str> {
+    if line.len() <= name.len() { return .None }
+    let bytes: [u8] = line
+    if bytes[name.len()] != ':' || !std.text.eq_ignore_ascii_case(line[0..name.len()], name) { return .None }
+    .Some(line[(name.len() + 1)..line.len()].trim())
+}
+
+/// Reads one response head, or `.None` until it is complete.
+pub fn parse_head(raw: [u8]) -> Option<Head> fails { Fault } {
+    let end: u64 = 0
+    while end + 4 <= raw.len() && !(raw[end] == '\r' && raw[end + 1] == '\n' && raw[end + 2] == '\r' && raw[end + 3] == '\n') { end += 1 }
+    if end + 4 > raw.len() {
+        if raw.len() > MAX_HEAD { fail Fault.Failed("response head is too large") }
+        return .None
+    }
+    let source = std.bytes.Bytes.new()
+    source.push_bytes(raw[0..end])
+    let lines = std.bytes.Bytes.into_str_lossy(move source).split("\r\n")
+    let first = lines[0].clone()
+    if first.len() < 12 || !first.starts_with("HTTP/1.") { fail Fault.Failed("response is not HTTP/1") }
+    let status = std.num.parse_u64(first[9..12]) ?? 0
+    if status < 100 || status > 599 { fail Fault.Failed("response has a bad status") }
+    let head = Head { reply: Reply { status: status.to_u16(), location: .None }, body_at: end + 4, length: .None, chunked: false }
+    for i in 1..lines.len() {
+        let line = lines[i].clone()
+        if header_value(line, "location") is .Some(v) { head.reply.location = .Some(v.clone()) }
+        if header_value(line, "content-length") is .Some(v) { head.length = .Some(std.num.parse_u64(v) ?? 0) }
+        if header_value(line, "transfer-encoding") is .Some(_) { head.chunked = true }
+    }
+    .Some(head)
+}
+
+priv fn drained(head: Head, raw: [u8]) -> bool {
+    let got = raw.len() - head.body_at
+    if got >= MAX_DRAIN || head.reply.status == 204 || head.reply.status == 304 { return true }
+    if head.chunked { return got >= 5 && raw[(raw.len() - 5)..raw.len()] == [48u8, 13u8, 10u8, 13u8, 10u8] }
+    if head.length is .Some(n) { got >= n } else { false }
+}
+
+/// A complete response in `inbox`, after interim `1xx` ones are dropped.
+priv fn finished(mut inbox: std.bytes.Bytes, tunnel: bool) -> Option<Reply> fails { Fault } {
+    while parse_head(inbox.view_of())? is .Some(head) {
+        if head.reply.status < 200 {
+            inbox.consume(head.body_at)
+        } else {
+            return if tunnel || drained(head, inbox.view_of()) { .Some(head.reply) } else { .None }
+        }
+    }
+    .None
+}
+
+/// The response when the stream stops early: the status counts once the head has arrived.
+priv fn cut_short(inbox: std.bytes.Bytes, why: Fault) -> Reply fails { Fault } {
+    if parse_head(inbox.view_of())? is .Some(head) { return head.reply }
+    fail why.clone()
+}
+
+/// Waits until `raw` is ready for `events`, or fails at `deadline`.
+priv fn await_ready(raw: i32, events: i16, deadline: u64) needs { std.os.Libc, std.sys.Clock } fails { Fault } {
+    loop {
+        let left = std.os.remaining_ms(deadline, std.sys.Clock.now())
+        if left == 0 { fail Fault.Timeout }
+        let batch = std.os.poll_batch(raw, events)
+        let ready = try { std.os.Libc.poll(mut batch, std.ffi.CNfds.from_u64(1), left)? } catch {
+            std.os.Errno { code } => if code == std.os.EINTR { 0 } else { fail Fault.Failed("poll failed ($code)") }
+        }
+        if ready > 0 { return }
+    }
+}
+
+priv fn addresses(host: str) -> Vec<std.sys.IpAddr> needs { std.sys.Dns } fails { Fault } {
+    if (try std.sys.IpAddr.parse(host)) is .Ok(ip) { return [ip] }
+    let names = try { std.sys.Dns.resolve(host)? } catch { e => fail Fault.Failed("cannot resolve $host: ${std.text.show(e)}") }
+    let out: Vec<std.sys.IpAddr> = []
+    for name in names { if (try std.sys.IpAddr.parse(name)) is .Ok(ip) { out.push(ip) } }
+    out
+}
+
+/// Opens a non-blocking socket to the first address that answers.
+priv fn dial(u: Url, deadline: u64) -> std.os.Fd needs { Web } fails { Fault } {
+    let last = Fault.Failed("no address for ${u.host}")
+    for ip in addresses(u.host)? {
+        let now = std.sys.Clock.now()
+        if now >= deadline { fail Fault.Timeout }
+        let left = deadline - now
+        let limit = std.os.Timespec { sec: (left / 1000000000).to_i64(), nsec: (left % 1000000000).to_i64() }
+        let opened: Result<std.os.Fd, std.sys.IoError> = try { .Ok(std.sys.Net.connect(std.sys.SocketAddr.from_ip(ip, u.port), .Some(limit))?) } catch { e => .Err(e) }
+        match move opened {
+            .Ok(fd) => {
+                try { std.sys.Net.set_nonblocking(fd, true)? } catch {
+                    e => {
+                        std.sys.Net.close_quiet(move fd)
+                        fail io_fault(e)
+                    }
+                }
+                return fd
+            }
+            .Err(e) => { last = io_fault(e) }
+        }
+    }
+    fail last
+}
+
+priv fn blocked(e: std.sys.IoError) -> bool {
+    match e.kind { .WouldBlock => true, .Other(code) => code == std.os.EINTR, _ => false }
+}
+
+/// Sends `request` on a plain socket and reads the response.
+priv fn plain_exchange(fd: std.os.Fd, request: std.bytes.Bytes, tunnel: bool, deadline: u64) -> Reply needs { Web } fails { Fault } {
+    let raw = fd.borrow().raw_fd()
+    let sent: u64 = 0
+    while sent < request.len() {
+        let n = try { std.sys.Net.send_from(fd, request, sent)? } catch { e => if blocked(e) { 0 } else { fail io_fault(e) } }
+        sent += n
+        if n == 0 { await_ready(raw, std.os.POLLOUT, deadline)? }
+    }
+    let inbox = std.bytes.Bytes.new()
+    loop {
+        if finished(mut inbox, tunnel)? is .Some(reply) { return reply }
+        try { await_ready(raw, std.os.POLLIN, deadline)? } catch { why => return cut_short(inbox, why)? }
+        let got: Option<u64> = try { .Some(std.sys.Net.recv_upto(fd, mut inbox, if tunnel { 1 } else { READ_STEP })?) } catch {
+            e => if blocked(e) { .None } else { return cut_short(inbox, io_fault(e))? }
+        }
+        if got == .Some(0) { return cut_short(inbox, Fault.Failed("connection closed before a response"))? }
+    }
+}
+
+priv fn tls_fault(e: tls.Error) -> Fault {
+    let why = "TLS: ${std.text.show(e)}"
+    if e is .Cert { .. } { Fault.Untrusted(why) } else { Fault.Failed(why) }
+}
+
+/// Completes a TLS handshake that checks the server name and the certificate path.
+priv fn secure(move fd: std.os.Fd, name: tls.ServerName, roots: tls.TrustStore, deadline: u64) -> tls.io.Stream needs { Web } fails { Fault } {
+    let drawn: Result<Vec<u8>, std.os.Errno> = try { .Ok(std.sys.Random.bytes(32)?) } catch { e => .Err(e) }
+    let .Ok(seed) = drawn else {
+        std.sys.Net.close_quiet(move fd)
+        fail Fault.Failed("no random bytes")
+    }
+    let config = tls.ClientConfig { server_name: name.clone(), roots: roots.clone(), alpn: ["http/1.1"] }
+    let start = tls.io.Handshake.client_manual(config, move fd, tls.array32(seed), std.sys.Clock.wall())
+    loop (hs: tls.io.Handshake = start) {
+        let step = try { hs.advance()? } catch { e => fail tls_fault(e) }
+        match move step {
+            .Open { stream } => return stream
+            .Waiting { hs: next } => {
+                let events = if next.wants_write() { std.os.POLLOUT } else { std.os.POLLIN }
+                let waited = try await_ready(next.borrow_fd().raw_fd(), events, deadline)
+                if waited is .Err(why) {
+                    next.close()
+                    fail why
+                }
+                continue(next)
+            }
+        }
+    }
+}
+
+priv enum Turn { Again, Wait { events: i16 }, Done { reply: Reply }, Stop { why: Fault } }
+
+/// One write or read on a TLS stream.
+priv fn secure_turn(flow: tls.io.Flow, mut sent: u64, total: u64, mut inbox: std.bytes.Bytes, flushing: bool) -> Turn {
+    if sent < total {
+        return match flow {
+            .Moved(n) => {
+                sent += n
+                Turn.Again
+            }
+            .Blocked => Turn.Wait(std.os.POLLOUT)
+            .Ended => Turn.Stop(Fault.Failed("connection closed during the request"))
+            .Failed(error) => Turn.Stop(tls_fault(error))
+        }
+    }
+    match flow {
+        .Moved(_) => match (try finished(mut inbox, false)) {
+            .Ok(reply) => if reply is .Some(r) { Turn.Done(r) } else { Turn.Again }
+            .Err(why) => Turn.Stop(why)
+        }
+        .Blocked => Turn.Wait(if flushing { std.os.POLLIN | std.os.POLLOUT } else { std.os.POLLIN })
+        .Ended => Turn.Stop(Fault.Failed("connection closed before a response"))
+        .Failed(error) => Turn.Stop(tls_fault(error))
+    }
+}
+
+/// Sends `request` on a TLS stream, reads the response, and closes the stream.
+priv fn secure_exchange(move stream: tls.io.Stream, request: std.bytes.Bytes, deadline: u64) -> Reply needs { Web } fails { Fault } {
+    let inbox = std.bytes.Bytes.new()
+    let sent: u64 = 0
+    let total = request.len()
+    loop (s: tls.io.Stream = stream) {
+        let (next, flow) = if sent < total { s.write(request.view_of()[sent..total]) } else { s.read(mut inbox) }
+        let turn = secure_turn(flow, mut sent, total, mut inbox, next.wants_write())
+        let settled: Turn = match turn {
+            .Wait(events) => match (try await_ready(next.borrow_fd().raw_fd(), events, deadline)) {
+                .Ok(_) => Turn.Again
+                .Err(why) => Turn.Stop(why)
+            }
+            other => other
+        }
+        match settled {
+            .Done(reply) => {
+                next.close()
+                return reply
+            }
+            .Stop(why) => {
+                next.close()
+                return cut_short(inbox, why)?
+            }
+            _ => continue(next)
+        }
+    }
+}
+
+priv fn setting(upper: str, lower: str) -> Option<str> needs { std.sys.Env } {
+    let value = (std.sys.Env.var_non_empty(lower) ?? std.sys.Env.var_non_empty(upper) ?? "").trim()
+    if value.is_empty() { .None } else { .Some(value) }
+}
+
+/// The proxy for `u`, from the usual environment variables. Loopback hosts never use one.
+priv fn proxy_for(u: Url) -> Option<Url> needs { std.sys.Env } fails { Fault } {
+    let chosen = if u.secure { setting("HTTPS_PROXY", "https_proxy") } else { setting("HTTP_PROXY", "http_proxy") }
+    let .Some(text) = chosen else { return .None }
+    if u.host == "localhost" || u.host == "::1" || u.host.starts_with("127.") { return .None }
+    if proxy_exempt(setting("NO_PROXY", "no_proxy") ?? "", u) { return .None }
+    let full = if text.contains("://") { text } else { "http://$text" }
+    let proxy = try { Url.parse(full)? } catch { BadUrl { .. } => fail Fault.Failed("the proxy URL is not usable") }
+    if proxy.secure { fail Fault.Failed("an https proxy is not supported") }
+    .Some(proxy)
+}
+
+priv fn request_bytes(u: Url, body: Option<std.bytes.Bytes>, absolute: bool) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(1024)
+    out.push_str(if body is .Some(_) { "POST " } else { "GET " })
+    out.push_str(if absolute { u.text() } else { u.target.clone() })
+    out.push_str(" HTTP/1.1\r\nHost: ${u.authority()}\r\nUser-Agent: oops-monitor/$VERSION (blood)\r\nAccept: */*\r\nConnection: close\r\n")
+    if body is .Some(b) {
+        out.push_str("Content-Type: application/json\r\nContent-Length: ${b.len()}\r\n\r\n")
+        out.push_bytes(b.view_of())
+    } else {
+        out.push_str("\r\n")
+    }
+    out
+}
+
+/// One request and its response. It never follows a redirect.
+pub fn Client.once(mut c: Client, u: Url, body: Option<std.bytes.Bytes>, deadline: u64) -> Reply needs { Web } fails { Fault } {
+    let first = try c.attempt(u, body, deadline)
+    if !(first is .Err(.Untrusted { .. })) || !c.quick { return first? }
+    c.roots = .Some(full_roots()?)
+    c.quick = false
+    c.attempt(u, body, deadline)?
+}
+
+priv fn full_roots() -> tls.TrustStore needs { Web } fails { Fault } {
+    try { tls.TrustStore.system()? } catch { e => fail tls_fault(e) }
+}
+
+/// The certificate check comes before the request, so a refused attempt has sent nothing.
+priv fn Client.attempt(mut c: Client, u: Url, body: Option<std.bytes.Bytes>, deadline: u64) -> Reply needs { Web } fails { Fault } {
+    let proxy = proxy_for(u)?
+    let fd = c.open(proxy ?? u.clone(), u.secure, deadline)?
+    if !u.secure {
+        defer std.sys.Net.close_quiet(move fd)
+        return plain_exchange(fd, request_bytes(u, body, proxy is .Some(_)), false, deadline)?
+    }
+    let ready = try c.prepare_tls(fd, u, proxy is .Some(_), deadline)
+    match ready {
+        .Err(why) => {
+            std.sys.Net.close_quiet(move fd)
+            fail why
+        }
+        .Ok(name) => {
+            let roots = c.roots ?? tls.TrustStore.new()
+            let stream = secure(move fd, name, roots, deadline)?
+            secure_exchange(move stream, request_bytes(u, body, false), deadline)?
+        }
+    }
+}
+
+/// Dials, and on macOS reads the quick roots at the same time.
+priv fn Client.open(mut c: Client, to: Url, secure: bool, deadline: u64) -> std.os.Fd needs { Web } fails { Fault } {
+    if !secure || !(c.roots is .None) || !(std.os.target() is .MacOs) { return dial(to, deadline)? }
+    let (fd, quick) = scope {
+        let loading = fork { quick_roots()? }
+        let fd = try dial(to, deadline)
+        (fd, std.tasks.Task.join(move loading))
+    }
+    if move quick is .Ok(store) {
+        c.roots = .Some(store)
+        c.quick = true
+    }
+    fd?
+}
+
+/// Opens the proxy tunnel when there is one, and loads the trust roots.
+priv fn Client.prepare_tls(mut c: Client, fd: std.os.Fd, u: Url, tunnel: bool, deadline: u64) -> tls.ServerName needs { Web } fails { Fault } {
+    if tunnel {
+        let open = std.bytes.Bytes.new()
+        open.push_str("CONNECT ${u.endpoint()} HTTP/1.1\r\nHost: ${u.endpoint()}\r\n\r\n")
+        let reply = plain_exchange(fd, open, true, deadline)?
+        if !reply.ok() { fail Fault.Failed("the proxy refused the tunnel (HTTP ${reply.status})") }
+    }
+    if c.roots is .None {
+        c.roots = .Some(full_roots()?)
+    }
+    try { tls.ServerName.parse(u.host)? } catch { _ => fail Fault.Failed("${u.host} is not a valid server name") }
+}
+
+/// A GET that follows up to ten redirects.
+pub fn Client.check(mut c: Client, first: Url, deadline: u64) -> Reply needs { Web } fails { Fault } {
+    loop (u: Url = first.clone(), hops: u64 = 0) {
+        let reply = c.once(u, .None, deadline)?
+        let moved = reply.status == 301 || reply.status == 302 || reply.status == 303 || reply.status == 307 || reply.status == 308
+        let .Some(place) = reply.location.clone() else { return reply }
+        if !moved { return reply }
+        if hops == 10 { fail Fault.Failed("stopped after 10 redirects") }
+        let next = try { u.follow(place)? } catch { BadUrl { .. } => fail Fault.Failed("a redirect has a bad Location") }
+        continue(next, hops + 1)
+    }
+}
+
+/// Posts one heartbeat. Any response outside `2xx` is a failure.
+pub fn Client.heartbeat(mut c: Client, target: str, status: str, message: str, ping: Option<u64>, timeout_ms: u64) needs { Web } fails { Fault } {
+    let deadline = std.sys.Clock.now() + timeout_ms * 1000000
+    let u = try { Url.parse(target)? } catch { BadUrl { .. } => fail Fault.Failed("the push URL is not a usable http or https URL") }
+    let reply = c.once(u, .Some(payload(status, message, ping)), deadline)?
+    if !reply.ok() { fail Fault.Failed("heartbeat endpoint returned HTTP ${reply.status}") }
+}

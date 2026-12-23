@@ -1,0 +1,1844 @@
+{
+ "contenders": [
+  {
+   "id": "zig:old",
+   "label": "zig:old",
+   "cmd": "out/part-one/oops-monitor-zig",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 484784,
+   "gzipBytes": 270941,
+   "fresh": false
+  },
+  {
+   "id": "zig:new",
+   "label": "zig:new",
+   "cmd": "out/part-two/oops-monitor-zig",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 505064,
+   "gzipBytes": 292102,
+   "fresh": false
+  },
+  {
+   "id": "blood:old",
+   "label": "blood:old",
+   "cmd": "out/first-run/oops-monitor-blood",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 1042640,
+   "gzipBytes": 673080,
+   "fresh": false
+  },
+  {
+   "id": "blood:new",
+   "label": "blood:new",
+   "cmd": "out/part-two/oops-monitor-blood",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 1042640,
+   "gzipBytes": 673080,
+   "fresh": false
+  },
+  {
+   "id": "rust-ring-webpki:old",
+   "label": "rust-ring-webpki:old",
+   "cmd": "out/part-one/oops-monitor-rust-ring-webpki",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 1425208,
+   "gzipBytes": 892104,
+   "fresh": false
+  },
+  {
+   "id": "rust-ring-webpki:new",
+   "label": "rust-ring-webpki:new",
+   "cmd": "out/part-two/oops-monitor-rust-ring-webpki",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 1315072,
+   "gzipBytes": 796531,
+   "fresh": false
+  },
+  {
+   "id": "rust-ring-platform:old",
+   "label": "rust-ring-platform:old",
+   "cmd": "out/part-one/oops-monitor-rust-ring-platform",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 1402232,
+   "gzipBytes": 872737,
+   "fresh": false
+  },
+  {
+   "id": "rust-ring-platform:new",
+   "label": "rust-ring-platform:new",
+   "cmd": "out/part-two/oops-monitor-rust-ring-platform",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 1249536,
+   "gzipBytes": 779874,
+   "fresh": false
+  },
+  {
+   "id": "rust-awslc-platform:old",
+   "label": "rust-awslc-platform:old",
+   "cmd": "out/part-one/oops-monitor-rust-awslc-platform",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 1970688,
+   "gzipBytes": 1067820,
+   "fresh": false
+  },
+  {
+   "id": "rust-awslc-platform:new",
+   "label": "rust-awslc-platform:new",
+   "cmd": "out/part-two/oops-monitor-rust-awslc-platform",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 1774048,
+   "gzipBytes": 957038,
+   "fresh": false
+  },
+  {
+   "id": "go:old",
+   "label": "go:old",
+   "cmd": "out/part-one/oops-monitor-go",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 6291616,
+   "gzipBytes": 2648218,
+   "fresh": false
+  },
+  {
+   "id": "go:new",
+   "label": "go:new",
+   "cmd": "out/part-two/oops-monitor-go",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 4522144,
+   "gzipBytes": 1903459,
+   "fresh": false
+  },
+  {
+   "id": "bun:old",
+   "label": "bun:old",
+   "cmd": "out/part-one/oops-monitor-bun",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 109300728,
+   "gzipBytes": 52544119,
+   "fresh": false
+  },
+  {
+   "id": "bun:new",
+   "label": "bun:new",
+   "cmd": "out/part-two/oops-monitor-bun",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 109300728,
+   "gzipBytes": 52544359,
+   "fresh": false
+  },
+  {
+   "id": "bun-aot:old",
+   "label": "bun-aot:old",
+   "cmd": "out/part-one/oops-monitor-bun-aot",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 40032232,
+   "gzipBytes": 16153818,
+   "fresh": false
+  },
+  {
+   "id": "bun-aot:new",
+   "label": "bun-aot:new",
+   "cmd": "out/part-two/oops-monitor-bun-aot",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 40032232,
+   "gzipBytes": 16154043,
+   "fresh": false
+  },
+  {
+   "id": "deno:old",
+   "label": "deno:old",
+   "cmd": "out/part-one/oops-monitor-deno",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 77498104,
+   "gzipBytes": 32004733,
+   "fresh": false
+  },
+  {
+   "id": "deno:new",
+   "label": "deno:new",
+   "cmd": "out/part-two/oops-monitor-deno",
+   "pre": [],
+   "sizePath": "",
+   "binaryBytes": 77516176,
+   "gzipBytes": 32008764,
+   "fresh": false
+  },
+  {
+   "id": "sh-base:old",
+   "label": "sh-base:old",
+   "cmd": "/bin/sh",
+   "pre": [
+    "out/part-one/oops-monitor-sh"
+   ],
+   "sizePath": "out/part-one/oops-monitor-sh",
+   "binaryBytes": 5931,
+   "gzipBytes": 1624,
+   "fresh": false
+  },
+  {
+   "id": "sh-base:new",
+   "label": "sh-base:new",
+   "cmd": "/bin/sh",
+   "pre": [
+    "out/part-two/oops-monitor-sh"
+   ],
+   "sizePath": "out/part-two/oops-monitor-sh",
+   "binaryBytes": 7055,
+   "gzipBytes": 2849,
+   "fresh": false
+  },
+  {
+   "id": "node-base:old",
+   "label": "node-base:old",
+   "cmd": "node",
+   "pre": [
+    "out/part-one/oops-monitor.mjs"
+   ],
+   "sizePath": "out/part-one/oops-monitor.mjs",
+   "binaryBytes": 7680,
+   "gzipBytes": 2076,
+   "fresh": false
+  },
+  {
+   "id": "node-base:new",
+   "label": "node-base:new",
+   "cmd": "node",
+   "pre": [
+    "out/part-two/oops-monitor.mjs"
+   ],
+   "sizePath": "out/part-two/oops-monitor.mjs",
+   "binaryBytes": 15704,
+   "gzipBytes": 4932,
+   "fresh": false
+  }
+ ],
+ "cpus": 4,
+ "generatedAt": "2026-12-23T01:38:07Z",
+ "goarch": "arm64",
+ "goos": "linux",
+ "results": [
+  {
+   "workload": "ping",
+   "contender": "zig:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.5595000000000001,
+     "p25": 0.5385,
+     "p75": 0.5674999999999999,
+     "p95": 0.60215,
+     "min": 0.505,
+     "max": 0.614,
+     "ci95Lo": 0.549,
+     "ci95Hi": 0.565
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 11,
+     "p25": 11,
+     "p75": 12,
+     "p95": 12,
+     "min": 10,
+     "max": 13,
+     "ci95Lo": 11,
+     "ci95Hi": 11.5
+    },
+    "minflt": {
+     "n": 40,
+     "median": 230,
+     "p25": 229,
+     "p75": 230,
+     "p95": 231,
+     "min": 229,
+     "max": 231,
+     "ci95Lo": 230,
+     "ci95Hi": 230
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 1.125,
+     "p25": 1,
+     "p75": 1.125,
+     "p95": 1.125,
+     "min": 1,
+     "max": 1.125,
+     "ci95Lo": 1.125,
+     "ci95Hi": 1.125
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.586,
+     "p25": 0.56475,
+     "p75": 0.60225,
+     "p95": 0.64605,
+     "min": 0.533,
+     "max": 0.652,
+     "ci95Lo": 0.5734999999999999,
+     "ci95Hi": 0.597
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "zig:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.11,
+     "p25": 0.106,
+     "p75": 0.11825,
+     "p95": 0.1311,
+     "min": 0.095,
+     "max": 0.136,
+     "ci95Lo": 0.106,
+     "ci95Hi": 0.114
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 2,
+     "p25": 2,
+     "p75": 2,
+     "p95": 2,
+     "min": 2,
+     "max": 2,
+     "ci95Lo": 2,
+     "ci95Hi": 2
+    },
+    "minflt": {
+     "n": 40,
+     "median": 21,
+     "p25": 21,
+     "p75": 21,
+     "p95": 22,
+     "min": 21,
+     "max": 22,
+     "ci95Lo": 21,
+     "ci95Hi": 21
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 0.25,
+     "p25": 0.25,
+     "p75": 0.25,
+     "p95": 0.25,
+     "min": 0.25,
+     "max": 0.25,
+     "ci95Lo": 0.25,
+     "ci95Hi": 0.25
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.17,
+     "p25": 0.15975,
+     "p75": 0.181,
+     "p95": 0.1941,
+     "min": 0.153,
+     "max": 0.209,
+     "ci95Lo": 0.1655,
+     "ci95Hi": 0.177
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "blood:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.1755,
+     "p25": 0.168,
+     "p75": 0.18725,
+     "p95": 0.2132,
+     "min": 0.138,
+     "max": 0.226,
+     "ci95Lo": 0.17099999999999999,
+     "ci95Hi": 0.184
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 2,
+     "p25": 2,
+     "p75": 2,
+     "p95": 2,
+     "min": 2,
+     "max": 2,
+     "ci95Lo": 2,
+     "ci95Hi": 2
+    },
+    "minflt": {
+     "n": 40,
+     "median": 44,
+     "p25": 44,
+     "p75": 45,
+     "p95": 45,
+     "min": 44,
+     "max": 45,
+     "ci95Lo": 44,
+     "ci95Hi": 45
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 0.75,
+     "p25": 0.75,
+     "p75": 0.75,
+     "p95": 0.75,
+     "min": 0.75,
+     "max": 0.75,
+     "ci95Lo": 0.75,
+     "ci95Hi": 0.75
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.2275,
+     "p25": 0.21675,
+     "p75": 0.24425,
+     "p95": 0.28045000000000003,
+     "min": 0.179,
+     "max": 0.299,
+     "ci95Lo": 0.219,
+     "ci95Hi": 0.238
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "blood:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.1775,
+     "p25": 0.16775,
+     "p75": 0.19025,
+     "p95": 0.52945,
+     "min": 0.137,
+     "max": 0.562,
+     "ci95Lo": 0.171,
+     "ci95Hi": 0.184
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 2,
+     "p25": 2,
+     "p75": 2,
+     "p95": 2,
+     "min": 2,
+     "max": 2,
+     "ci95Lo": 2,
+     "ci95Hi": 2
+    },
+    "minflt": {
+     "n": 40,
+     "median": 44,
+     "p25": 44,
+     "p75": 45,
+     "p95": 45,
+     "min": 44,
+     "max": 45,
+     "ci95Lo": 44,
+     "ci95Hi": 45
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 0.75,
+     "p25": 0.75,
+     "p75": 0.75,
+     "p95": 0.75,
+     "min": 0.75,
+     "max": 0.75,
+     "ci95Lo": 0.75,
+     "ci95Hi": 0.75
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.231,
+     "p25": 0.2175,
+     "p75": 0.2435,
+     "p95": 0.5836999999999999,
+     "min": 0.175,
+     "max": 0.615,
+     "ci95Lo": 0.2255,
+     "ci95Hi": 0.24
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "rust-ring-webpki:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.338,
+     "p25": 0.33,
+     "p75": 0.35075,
+     "p95": 0.37229999999999996,
+     "min": 0.31,
+     "max": 0.38,
+     "ci95Lo": 0.3315,
+     "ci95Hi": 0.34650000000000003
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 3,
+     "p25": 3,
+     "p75": 3,
+     "p95": 4,
+     "min": 3,
+     "max": 4,
+     "ci95Lo": 3,
+     "ci95Hi": 3
+    },
+    "minflt": {
+     "n": 40,
+     "median": 129,
+     "p25": 127,
+     "p75": 130,
+     "p95": 130,
+     "min": 127,
+     "max": 130,
+     "ci95Lo": 128,
+     "ci95Hi": 129
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 1.375,
+     "p25": 1.375,
+     "p75": 1.375,
+     "p95": 1.375,
+     "min": 1.125,
+     "max": 1.375,
+     "ci95Lo": 1.375,
+     "ci95Hi": 1.375
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.3785,
+     "p25": 0.367,
+     "p75": 0.3895,
+     "p95": 0.40759999999999996,
+     "min": 0.353,
+     "max": 0.432,
+     "ci95Lo": 0.3705,
+     "ci95Hi": 0.386
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "rust-ring-webpki:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.151,
+     "p25": 0.144,
+     "p75": 0.15625,
+     "p95": 0.16620000000000001,
+     "min": 0.122,
+     "max": 0.171,
+     "ci95Lo": 0.145,
+     "ci95Hi": 0.154
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 2,
+     "p25": 2,
+     "p75": 2,
+     "p95": 2,
+     "min": 2,
+     "max": 2,
+     "ci95Lo": 2,
+     "ci95Hi": 2
+    },
+    "minflt": {
+     "n": 40,
+     "median": 32,
+     "p25": 31,
+     "p75": 32,
+     "p95": 33,
+     "min": 31,
+     "max": 33,
+     "ci95Lo": 32,
+     "ci95Hi": 32
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 0.625,
+     "p25": 0.625,
+     "p75": 0.625,
+     "p95": 0.625,
+     "min": 0.625,
+     "max": 0.625,
+     "ci95Lo": 0.625,
+     "ci95Hi": 0.625
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.20350000000000001,
+     "p25": 0.19375000000000003,
+     "p75": 0.214,
+     "p95": 0.22405,
+     "min": 0.161,
+     "max": 0.231,
+     "ci95Lo": 0.196,
+     "ci95Hi": 0.2105
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "rust-ring-platform:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.3335,
+     "p25": 0.32575,
+     "p75": 0.34025000000000005,
+     "p95": 0.359,
+     "min": 0.296,
+     "max": 0.399,
+     "ci95Lo": 0.3295,
+     "ci95Hi": 0.3385
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 3,
+     "p25": 3,
+     "p75": 3,
+     "p95": 3.049999999999998,
+     "min": 3,
+     "max": 4,
+     "ci95Lo": 3,
+     "ci95Hi": 3
+    },
+    "minflt": {
+     "n": 40,
+     "median": 123.5,
+     "p25": 123,
+     "p75": 125,
+     "p95": 126,
+     "min": 123,
+     "max": 127,
+     "ci95Lo": 123,
+     "ci95Hi": 124.5
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 1.125,
+     "p25": 1.125,
+     "p75": 1.25,
+     "p95": 1.25,
+     "min": 1.125,
+     "max": 1.25,
+     "ci95Lo": 1.125,
+     "ci95Hi": 1.125
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.3675,
+     "p25": 0.36075,
+     "p75": 0.37925,
+     "p95": 0.39965,
+     "min": 0.331,
+     "max": 0.444,
+     "ci95Lo": 0.364,
+     "ci95Hi": 0.3735
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "rust-ring-platform:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.153,
+     "p25": 0.147,
+     "p75": 0.16025,
+     "p95": 0.16805,
+     "min": 0.12,
+     "max": 0.175,
+     "ci95Lo": 0.15,
+     "ci95Hi": 0.157
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 2,
+     "p25": 2,
+     "p75": 2,
+     "p95": 2,
+     "min": 2,
+     "max": 3,
+     "ci95Lo": 2,
+     "ci95Hi": 2
+    },
+    "minflt": {
+     "n": 40,
+     "median": 34,
+     "p25": 33,
+     "p75": 35,
+     "p95": 35,
+     "min": 33,
+     "max": 35,
+     "ci95Lo": 33,
+     "ci95Hi": 34
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 0.75,
+     "p25": 0.75,
+     "p75": 0.75,
+     "p95": 0.75,
+     "min": 0.75,
+     "max": 0.75,
+     "ci95Lo": 0.75,
+     "ci95Hi": 0.75
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.2005,
+     "p25": 0.19375000000000003,
+     "p75": 0.21125,
+     "p95": 0.22849999999999998,
+     "min": 0.158,
+     "max": 0.238,
+     "ci95Lo": 0.195,
+     "ci95Hi": 0.207
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "rust-awslc-platform:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.333,
+     "p25": 0.323,
+     "p75": 0.343,
+     "p95": 0.3554,
+     "min": 0.289,
+     "max": 0.365,
+     "ci95Lo": 0.326,
+     "ci95Hi": 0.3375
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 3,
+     "p25": 3,
+     "p75": 3,
+     "p95": 3,
+     "min": 3,
+     "max": 3,
+     "ci95Lo": 3,
+     "ci95Hi": 3
+    },
+    "minflt": {
+     "n": 40,
+     "median": 117.5,
+     "p25": 116,
+     "p75": 118,
+     "p95": 119,
+     "min": 116,
+     "max": 120,
+     "ci95Lo": 116,
+     "ci95Hi": 118
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 1.25,
+     "p25": 1.25,
+     "p75": 1.25,
+     "p95": 1.25,
+     "min": 1.25,
+     "max": 1.25,
+     "ci95Lo": 1.25,
+     "ci95Hi": 1.25
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.3675,
+     "p25": 0.357,
+     "p75": 0.37375,
+     "p95": 0.39615,
+     "min": 0.322,
+     "max": 0.405,
+     "ci95Lo": 0.3625,
+     "ci95Hi": 0.371
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "rust-awslc-platform:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.1575,
+     "p25": 0.14825,
+     "p75": 0.16175,
+     "p95": 0.17225,
+     "min": 0.115,
+     "max": 0.178,
+     "ci95Lo": 0.153,
+     "ci95Hi": 0.16
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 2,
+     "p25": 2,
+     "p75": 2,
+     "p95": 2.049999999999998,
+     "min": 2,
+     "max": 3,
+     "ci95Lo": 2,
+     "ci95Hi": 2
+    },
+    "minflt": {
+     "n": 40,
+     "median": 39,
+     "p25": 38,
+     "p75": 39.25,
+     "p95": 40,
+     "min": 38,
+     "max": 40,
+     "ci95Lo": 38,
+     "ci95Hi": 39
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 0.875,
+     "p25": 0.75,
+     "p75": 0.875,
+     "p95": 0.875,
+     "min": 0.75,
+     "max": 0.875,
+     "ci95Lo": 0.875,
+     "ci95Hi": 0.875
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.209,
+     "p25": 0.201,
+     "p75": 0.21825,
+     "p95": 0.2262,
+     "min": 0.155,
+     "max": 0.235,
+     "ci95Lo": 0.203,
+     "ci95Hi": 0.2115
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "go:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 1.037,
+     "p25": 1.00175,
+     "p75": 1.0885,
+     "p95": 1.1570999999999998,
+     "min": 0.915,
+     "max": 1.802,
+     "ci95Lo": 1.0205,
+     "ci95Hi": 1.08
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 21,
+     "p25": 20,
+     "p75": 23,
+     "p95": 27,
+     "min": 17,
+     "max": 29,
+     "ci95Lo": 20,
+     "ci95Hi": 22
+    },
+    "minflt": {
+     "n": 40,
+     "median": 452,
+     "p25": 386.5,
+     "p75": 459,
+     "p95": 480.05,
+     "min": 363,
+     "max": 481,
+     "ci95Lo": 424,
+     "ci95Hi": 457.5
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 6.25,
+     "p25": 6.125,
+     "p75": 6.375,
+     "p95": 6.5,
+     "min": 5.875,
+     "max": 6.5,
+     "ci95Lo": 6.125,
+     "ci95Hi": 6.375
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 1.004,
+     "p25": 0.97475,
+     "p75": 1.068,
+     "p95": 1.13015,
+     "min": 0.866,
+     "max": 1.577,
+     "ci95Lo": 0.983,
+     "ci95Hi": 1.051
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "go:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 0.876,
+     "p25": 0.8355,
+     "p75": 0.9145000000000001,
+     "p95": 1.0601499999999997,
+     "min": 0.737,
+     "max": 1.264,
+     "ci95Lo": 0.858,
+     "ci95Hi": 0.886
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 19,
+     "p25": 18,
+     "p75": 21,
+     "p95": 22,
+     "min": 16,
+     "max": 27,
+     "ci95Lo": 18,
+     "ci95Hi": 20
+    },
+    "minflt": {
+     "n": 40,
+     "median": 367,
+     "p25": 311.75,
+     "p75": 374,
+     "p95": 397.05,
+     "min": 297,
+     "max": 410,
+     "ci95Lo": 347.5,
+     "ci95Hi": 370.5
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 4.125,
+     "p25": 4.125,
+     "p75": 4.375,
+     "p95": 4.375,
+     "min": 4,
+     "max": 4.5,
+     "ci95Lo": 4.125,
+     "ci95Hi": 4.3125
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 0.8685,
+     "p25": 0.8282499999999999,
+     "p75": 0.897,
+     "p95": 1.1919499999999998,
+     "min": 0.688,
+     "max": 1.376,
+     "ci95Lo": 0.839,
+     "ci95Hi": 0.883
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "bun:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 2.112,
+     "p25": 2.08,
+     "p75": 2.197,
+     "p95": 2.6704999999999997,
+     "min": 1.918,
+     "max": 6.028,
+     "ci95Lo": 2.089,
+     "ci95Hi": 2.165
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 7,
+     "p25": 6,
+     "p75": 8,
+     "p95": 9,
+     "min": 6,
+     "max": 9,
+     "ci95Lo": 6.5,
+     "ci95Hi": 8
+    },
+    "minflt": {
+     "n": 40,
+     "median": 919,
+     "p25": 918,
+     "p75": 919,
+     "p95": 920,
+     "min": 917,
+     "max": 921,
+     "ci95Lo": 918.5,
+     "ci95Hi": 919
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 24.375,
+     "p25": 24.375,
+     "p75": 24.375,
+     "p95": 24.375,
+     "min": 24.375,
+     "max": 24.375,
+     "ci95Lo": 24.375,
+     "ci95Hi": 24.375
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 1.971,
+     "p25": 1.9495,
+     "p75": 2.0477499999999997,
+     "p95": 2.5370999999999992,
+     "min": 1.792,
+     "max": 5.876,
+     "ci95Lo": 1.9545,
+     "ci95Hi": 2.0315
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "bun:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 2.266,
+     "p25": 2.19,
+     "p75": 2.3525,
+     "p95": 2.5587,
+     "min": 1.796,
+     "max": 2.652,
+     "ci95Lo": 2.233,
+     "ci95Hi": 2.325
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 7,
+     "p25": 6,
+     "p75": 7,
+     "p95": 8,
+     "min": 6,
+     "max": 9,
+     "ci95Lo": 6,
+     "ci95Hi": 7
+    },
+    "minflt": {
+     "n": 40,
+     "median": 908,
+     "p25": 907,
+     "p75": 908,
+     "p95": 909,
+     "min": 907,
+     "max": 909,
+     "ci95Lo": 907,
+     "ci95Hi": 908
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 23.75,
+     "p25": 23.75,
+     "p75": 23.75,
+     "p95": 23.75,
+     "min": 23.625,
+     "max": 23.75,
+     "ci95Lo": 23.75,
+     "ci95Hi": 23.75
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 2.1559999999999997,
+     "p25": 2.0675,
+     "p75": 2.21625,
+     "p95": 2.4406,
+     "min": 1.708,
+     "max": 2.528,
+     "ci95Lo": 2.106,
+     "ci95Hi": 2.2
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "bun-aot:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 1.717,
+     "p25": 1.671,
+     "p75": 1.75525,
+     "p95": 1.9921999999999997,
+     "min": 1.533,
+     "max": 2.213,
+     "ci95Lo": 1.682,
+     "ci95Hi": 1.742
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 7,
+     "p25": 6,
+     "p75": 7.25,
+     "p95": 8,
+     "min": 6,
+     "max": 8,
+     "ci95Lo": 7,
+     "ci95Hi": 7
+    },
+    "minflt": {
+     "n": 40,
+     "median": 835,
+     "p25": 834,
+     "p75": 836.25,
+     "p95": 838,
+     "min": 831,
+     "max": 839,
+     "ci95Lo": 835,
+     "ci95Hi": 836
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 19,
+     "p25": 19,
+     "p75": 19,
+     "p95": 19,
+     "min": 18.875,
+     "max": 19,
+     "ci95Lo": 19,
+     "ci95Hi": 19
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 1.6945000000000001,
+     "p25": 1.6465,
+     "p75": 1.7425000000000002,
+     "p95": 1.98325,
+     "min": 1.53,
+     "max": 2.22,
+     "ci95Lo": 1.6564999999999999,
+     "ci95Hi": 1.724
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "bun-aot:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 1.986,
+     "p25": 1.9465,
+     "p75": 2.09,
+     "p95": 2.381,
+     "min": 1.305,
+     "max": 4.428,
+     "ci95Lo": 1.955,
+     "ci95Hi": 2.063
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 6,
+     "p25": 6,
+     "p75": 7,
+     "p95": 7,
+     "min": 5,
+     "max": 8,
+     "ci95Lo": 6,
+     "ci95Hi": 6.5
+    },
+    "minflt": {
+     "n": 40,
+     "median": 818.5,
+     "p25": 818,
+     "p75": 819,
+     "p95": 821,
+     "min": 816,
+     "max": 821,
+     "ci95Lo": 818,
+     "ci95Hi": 819
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 18.5,
+     "p25": 18.5,
+     "p75": 18.5,
+     "p95": 18.5,
+     "min": 18.5,
+     "max": 18.5,
+     "ci95Lo": 18.5,
+     "ci95Hi": 18.5
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 1.9755,
+     "p25": 1.915,
+     "p75": 2.07075,
+     "p95": 2.34275,
+     "min": 1.307,
+     "max": 4.397,
+     "ci95Lo": 1.925,
+     "ci95Hi": 2.041
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "deno:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 7.352,
+     "p25": 7.20375,
+     "p75": 7.5965,
+     "p95": 8.002049999999999,
+     "min": 6.797,
+     "max": 8.312,
+     "ci95Lo": 7.221500000000001,
+     "ci95Hi": 7.524
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 3,
+     "p25": 2,
+     "p75": 4,
+     "p95": 5,
+     "min": 2,
+     "max": 5,
+     "ci95Lo": 3,
+     "ci95Hi": 4
+    },
+    "minflt": {
+     "n": 40,
+     "median": 2562,
+     "p25": 2562,
+     "p75": 2562,
+     "p95": 2563.05,
+     "min": 2562,
+     "max": 2564,
+     "ci95Lo": 2562,
+     "ci95Hi": 2562
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 36.125,
+     "p25": 36.125,
+     "p75": 36.125,
+     "p95": 36.125,
+     "min": 36,
+     "max": 36.125,
+     "ci95Lo": 36.125,
+     "ci95Hi": 36.125
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 7.4315,
+     "p25": 7.2707500000000005,
+     "p75": 7.65325,
+     "p95": 8.0807,
+     "min": 6.852,
+     "max": 8.361,
+     "ci95Lo": 7.2925,
+     "ci95Hi": 7.6
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "deno:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 7.2385,
+     "p25": 7.066750000000001,
+     "p75": 7.56175,
+     "p95": 8.0682,
+     "min": 6.471,
+     "max": 9.72,
+     "ci95Lo": 7.1135,
+     "ci95Hi": 7.434
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 2,
+     "p25": 2,
+     "p75": 3,
+     "p95": 4,
+     "min": 1,
+     "max": 5,
+     "ci95Lo": 2,
+     "ci95Hi": 3
+    },
+    "minflt": {
+     "n": 40,
+     "median": 2717,
+     "p25": 2716,
+     "p75": 2717,
+     "p95": 2718,
+     "min": 2716,
+     "max": 2718,
+     "ci95Lo": 2717,
+     "ci95Hi": 2717
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 36.99609375,
+     "p25": 36.99609375,
+     "p75": 36.99609375,
+     "p95": 37,
+     "min": 36.99609375,
+     "max": 37,
+     "ci95Lo": 36.99609375,
+     "ci95Hi": 36.99609375
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 7.265,
+     "p25": 7.11125,
+     "p75": 7.5885,
+     "p95": 8.11055,
+     "min": 6.503,
+     "max": 9.748,
+     "ci95Lo": 7.137499999999999,
+     "ci95Hi": 7.468
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "sh-base:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 4.0135,
+     "p25": 3.849,
+     "p75": 4.156499999999999,
+     "p95": 4.51955,
+     "min": 3.471,
+     "max": 4.847,
+     "ci95Lo": 3.9035,
+     "ci95Hi": 4.105
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 22,
+     "p25": 22,
+     "p75": 23,
+     "p95": 24,
+     "min": 21,
+     "max": 25,
+     "ci95Lo": 22,
+     "ci95Hi": 23
+    },
+    "minflt": {
+     "n": 40,
+     "median": 1104,
+     "p25": 1100,
+     "p75": 1109.25,
+     "p95": 1114,
+     "min": 1097,
+     "max": 1115,
+     "ci95Lo": 1101,
+     "ci95Hi": 1108
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 10.25,
+     "p25": 10.125,
+     "p75": 10.25,
+     "p95": 10.25,
+     "min": 10.125,
+     "max": 10.25,
+     "ci95Lo": 10.25,
+     "ci95Hi": 10.25
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 3.5505,
+     "p25": 3.4002499999999998,
+     "p75": 3.6885,
+     "p95": 4.019399999999999,
+     "min": 3.014,
+     "max": 4.572,
+     "ci95Lo": 3.4565,
+     "ci95Hi": 3.6165000000000003
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "sh-base:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 2.8305,
+     "p25": 2.6022499999999997,
+     "p75": 2.95425,
+     "p95": 3.09365,
+     "min": 2.299,
+     "max": 3.201,
+     "ci95Lo": 2.6905,
+     "ci95Hi": 2.901
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 5,
+     "p25": 5,
+     "p75": 6,
+     "p95": 6,
+     "min": 5,
+     "max": 7,
+     "ci95Lo": 5,
+     "ci95Hi": 5
+    },
+    "minflt": {
+     "n": 40,
+     "median": 636,
+     "p25": 635,
+     "p75": 636,
+     "p95": 637.05,
+     "min": 635,
+     "max": 638,
+     "ci95Lo": 635,
+     "ci95Hi": 636
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 10.125,
+     "p25": 10.125,
+     "p75": 10.125,
+     "p95": 10.125,
+     "min": 10,
+     "max": 10.125,
+     "ci95Lo": 10.125,
+     "ci95Hi": 10.125
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 2.8775,
+     "p25": 2.6442499999999995,
+     "p75": 2.993,
+     "p95": 3.14145,
+     "min": 2.336,
+     "max": 3.268,
+     "ci95Lo": 2.7255000000000003,
+     "ci95Hi": 2.941
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "node-base:old",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 31.287999999999997,
+     "p25": 30.5285,
+     "p75": 31.997999999999998,
+     "p95": 36.209799999999994,
+     "min": 29.424,
+     "max": 37.696,
+     "ci95Lo": 30.811,
+     "ci95Hi": 31.6495
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 99,
+     "p25": 93,
+     "p75": 106,
+     "p95": 111.24999999999999,
+     "min": 72,
+     "max": 118,
+     "ci95Lo": 96.5,
+     "ci95Hi": 102.5
+    },
+    "minflt": {
+     "n": 40,
+     "median": 5354,
+     "p25": 5340.75,
+     "p75": 5363,
+     "p95": 5374.05,
+     "min": 5302,
+     "max": 5376,
+     "ci95Lo": 5343.5,
+     "ci95Hi": 5359.5
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 61,
+     "p25": 60.875,
+     "p75": 61,
+     "p95": 61.125,
+     "min": 60.75,
+     "max": 61.125,
+     "ci95Lo": 60.875,
+     "ci95Hi": 61
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 26.8035,
+     "p25": 26.0685,
+     "p75": 27.4285,
+     "p95": 31.468249999999998,
+     "min": 25.033,
+     "max": 32.393,
+     "ci95Lo": 26.3435,
+     "ci95Hi": 27.184
+    }
+   }
+  },
+  {
+   "workload": "ping",
+   "contender": "node-base:new",
+   "failures": 0,
+   "stats": {
+    "cpuMs": {
+     "n": 40,
+     "median": 11.79,
+     "p25": 11.338750000000001,
+     "p75": 12.3085,
+     "p95": 13.4407,
+     "min": 10.794,
+     "max": 14.204,
+     "ci95Lo": 11.464,
+     "ci95Hi": 11.966999999999999
+    },
+    "ctxSwitches": {
+     "n": 40,
+     "median": 21,
+     "p25": 20,
+     "p75": 22,
+     "p95": 23.149999999999995,
+     "min": 18,
+     "max": 26,
+     "ci95Lo": 20.5,
+     "ci95Hi": 22
+    },
+    "minflt": {
+     "n": 40,
+     "median": 2927,
+     "p25": 2926.75,
+     "p75": 2928,
+     "p95": 2929.05,
+     "min": 2925,
+     "max": 2930,
+     "ci95Lo": 2927,
+     "ci95Hi": 2928
+    },
+    "selfPeakMiB": {
+     "n": 40,
+     "median": -0.0009765625,
+     "p25": -0.0009765625,
+     "p75": -0.0009765625,
+     "p95": -0.0009765625,
+     "min": -0.0009765625,
+     "max": -0.0009765625,
+     "ci95Lo": -0.0009765625,
+     "ci95Hi": -0.0009765625
+    },
+    "treeMaxRssMiB": {
+     "n": 40,
+     "median": 42.5,
+     "p25": 42.375,
+     "p75": 42.5,
+     "p95": 42.5,
+     "min": 42.375,
+     "max": 42.625,
+     "ci95Lo": 42.375,
+     "ci95Hi": 42.5
+    },
+    "wallMs": {
+     "n": 40,
+     "median": 11.4905,
+     "p25": 11.03675,
+     "p75": 11.9905,
+     "p95": 13.1388,
+     "min": 10.524,
+     "max": 13.78,
+     "ci95Lo": 11.1615,
+     "ci95Hi": 11.664000000000001
+    }
+   }
+  }
+ ]
+}

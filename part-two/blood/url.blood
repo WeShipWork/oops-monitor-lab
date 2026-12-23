@@ -1,0 +1,123 @@
+namespace monitor
+
+pub const DEFAULT_ORIGIN: str = "https://oops.weship.work"
+
+@derive(Eq)
+pub struct Url {
+    pub secure: bool
+    pub host: str
+    pub port: u16
+    pub target: str
+}
+
+@derive(Eq, Show)
+pub struct BadUrl { pub text: str }
+
+priv fn port_number(text: str) -> Option<u16> {
+    let value = std.num.parse_u64(text) ?? 0
+    if value == 0 || value > 65535 { .None } else { .Some(value.to_u16()) }
+}
+
+priv fn index_of_any(text: str, wanted: str) -> u64 {
+    let bytes: [u8] = text
+    let set: [u8] = wanted
+    for i in 0..bytes.len() {
+        for w in set { if bytes[i] == w { return i } }
+    }
+    bytes.len()
+}
+
+/// Parses an absolute `http` or `https` URL. A URL with a user name, a space or a control byte is refused.
+pub fn Url.parse(text: str) -> Url fails { BadUrl } {
+    let bytes: [u8] = text
+    for b in bytes { if b <= 32 || b == 127 || b == 92 { fail BadUrl { text: text.clone() } } }
+    let split = index_of_any(text, ":")
+    if split + 3 > text.len() || text[split..(split + 3)] != "://" { fail BadUrl { text: text.clone() } }
+    let secure = std.text.eq_ignore_ascii_case(text[0..split], "https")
+    if !secure && !std.text.eq_ignore_ascii_case(text[0..split], "http") { fail BadUrl { text: text.clone() } }
+    let rest = text[(split + 3)..text.len()]
+    let end = index_of_any(rest, "/?#")
+    let authority = rest[0..end]
+    if authority.is_empty() || authority.contains("@") { fail BadUrl { text: text.clone() } }
+    let default_port: u16 = if secure { 443 } else { 80 }
+    let host_end = if authority.starts_with("[") { index_of_any(authority, "]") + 1 } else { index_of_any(authority, ":") }
+    if host_end > authority.len() || host_end == 0 { fail BadUrl { text: text.clone() } }
+    let after = authority[host_end..authority.len()]
+    let port = if after.is_empty() || after == ":" {
+        default_port
+    } else if after.starts_with(":") {
+        let .Some(p) = port_number(after[1..after.len()]) else { fail BadUrl { text: text.clone() } }
+        p
+    } else {
+        fail BadUrl { text: text.clone() }
+    }
+    let host = if authority.starts_with("[") { authority[1..(host_end - 1)].clone() } else { authority[0..host_end].clone() }
+    let tail = rest[end..rest.len()]
+    let kept = tail[0..index_of_any(tail, "#")]
+    let target = if kept.starts_with("/") { kept.clone() } else { "/$kept" }
+    Url { secure, host, port, target }
+}
+
+/// `host`, with brackets for IPv6.
+pub fn Url.bracketed(u: Url) -> str { if u.host.contains(":") { "[${u.host}]" } else { u.host.clone() } }
+
+pub fn Url.endpoint(u: Url) -> str { "${u.bracketed()}:${u.port}" }
+
+/// The `Host` header: the port is left out when it is the default.
+pub fn Url.authority(u: Url) -> str {
+    let usual: u16 = if u.secure { 443 } else { 80 }
+    if u.port == usual { u.bracketed() } else { u.endpoint() }
+}
+
+pub fn Url.text(u: Url) -> str {
+    let scheme = if u.secure { "https" } else { "http" }
+    "$scheme://${u.authority()}${u.target}"
+}
+
+/// Reads a `Location` header against the URL that sent it.
+pub fn Url.follow(base: Url, location: str) -> Url fails { BadUrl } {
+    let scheme = if base.secure { "https" } else { "http" }
+    let site = "$scheme://${base.authority()}"
+    let mark = index_of_any(location, ":/?#")
+    if mark + 3 <= location.len() && location[mark..(mark + 3)] == "://" { return Url.parse(location)? }
+    if location.starts_with("//") { return Url.parse("$scheme:$location")? }
+    if location.starts_with("/") { return Url.parse("$site$location")? }
+    let path = base.target[0..index_of_any(base.target, "?")]
+    if location.starts_with("?") { return Url.parse("$site$path$location")? }
+    let slash = path.len()
+    let bytes: [u8] = path
+    while slash > 0 && bytes[slash - 1] != '/' { slash -= 1 }
+    Url.parse("$site${path[0..slash]}$location")?
+}
+
+/// `{origin}/ping/{token}`, with the token percent-encoded.
+pub fn token_url(origin: str, token: str) -> str {
+    let base = origin.trim()
+    let end = base.len()
+    let bytes: [u8] = base
+    while end > 0 && bytes[end - 1] == '/' { end -= 1 }
+    let out = "${base[0..end]}/ping/"
+    std.url.encode_component_bytes(mut out, token.trim())
+    out
+}
+
+/// Whether `NO_PROXY` text exempts this host.
+pub fn proxy_exempt(no_proxy: str, u: Url) -> bool {
+    for raw in no_proxy.split(",") {
+        let entry = raw.trim()
+        if entry == "*" { return true }
+        let colon = index_of_any(entry, ":")
+        let has_port = colon < entry.len() && port_number(entry[(colon + 1)..entry.len()]) is .Some(_)
+        if has_port && port_number(entry[(colon + 1)..entry.len()]) != .Some(u.port) { continue }
+        let name = if has_port { entry[0..colon].clone() } else { entry.clone() }
+        let bare = if name.starts_with("*.") { name[2..name.len()].clone() } else if name.starts_with(".") { name[1..name.len()].clone() } else { name }
+        if bare.is_empty() { continue }
+        if std.text.eq_ignore_ascii_case(bare, u.host) { return true }
+        if u.host.len() > bare.len() + 1 {
+            let cut = u.host.len() - bare.len()
+            let host: [u8] = u.host
+            if host[cut - 1] == '.' && std.text.eq_ignore_ascii_case(u.host[cut..u.host.len()], bare) { return true }
+        }
+    }
+    false
+}

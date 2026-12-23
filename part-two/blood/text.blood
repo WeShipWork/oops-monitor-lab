@@ -1,0 +1,90 @@
+namespace monitor
+
+pub const MAX_MESSAGE: u64 = 512
+pub const MAX_TAIL: u64 = 2048
+
+priv fn utf8_continues(b: u8) -> bool { (b & 0xc0) == 0x80 }
+
+priv fn floor_boundary(bytes: [u8], limit: u64) -> u64 {
+    if bytes.len() <= limit { return bytes.len() }
+    let at = limit
+    while at > 0 && utf8_continues(bytes[at]) { at -= 1 }
+    at
+}
+
+priv fn ceil_boundary(bytes: [u8], start: u64) -> u64 {
+    let at = start
+    while at < bytes.len() && utf8_continues(bytes[at]) { at += 1 }
+    at
+}
+
+/// Replaces invalid UTF-8 and turns each run of whitespace into one space, with none at the ends.
+pub fn collapse(raw: [u8]) -> str {
+    let source = std.bytes.Bytes.new()
+    source.push_bytes(raw)
+    let text = std.bytes.Bytes.into_str_lossy(move source)
+    let out = ""
+    let gap = false
+    for c in text.chars() {
+        if std.text.is_whitespace(c) {
+            gap = true
+        } else {
+            if gap && !out.is_empty() { out.push(" ") }
+            gap = false
+            std.text.push_char(mut out, c)
+        }
+    }
+    out
+}
+
+/// Keeps the start of a message, cut between characters.
+pub fn cap_head(raw: str) -> str {
+    let text = collapse(raw)
+    text[0..floor_boundary(text, MAX_MESSAGE)].clone()
+}
+
+/// Joins `prefix` and the end of `raw_tail`, cut between characters.
+pub fn cap_tail(prefix: str, raw_tail: [u8]) -> str {
+    let tail = collapse(raw_tail)
+    if tail.is_empty() { return prefix.clone() }
+    if prefix.len() + 2 + tail.len() <= MAX_MESSAGE { return "$prefix: $tail" }
+    if prefix.len() + 5 >= MAX_MESSAGE { return prefix[0..floor_boundary(prefix, MAX_MESSAGE)].clone() }
+    let budget = MAX_MESSAGE - prefix.len() - 5
+    let start = ceil_boundary(tail, tail.len() - budget)
+    let kept = tail[start..tail.len()]
+    "$prefix: ...$kept"
+}
+
+/// The last `MAX_TAIL` bytes of a stream.
+pub struct Tail { priv bytes: std.bytes.Bytes }
+
+pub fn Tail.new() -> Tail { Tail { bytes: std.bytes.Bytes.with_capacity(2 * MAX_TAIL) } }
+
+pub fn Tail.view(t: Tail) -> [u8] from { t } { t.bytes.view_of() }
+
+pub fn Tail.push(mut t: Tail, chunk: [u8]) {
+    if chunk.len() >= MAX_TAIL {
+        t.bytes.clear()
+        t.bytes.push_bytes(chunk[(chunk.len() - MAX_TAIL)..chunk.len()])
+        return
+    }
+    t.bytes.push_bytes(chunk)
+    if t.bytes.len() > MAX_TAIL { t.bytes.consume(t.bytes.len() - MAX_TAIL) }
+}
+
+/// The JSON body of one heartbeat.
+pub fn payload(status: str, message: str, ping: Option<u64>) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(MAX_MESSAGE + 64)
+    out.push_str("{\"status\":")
+    std.json.push_str_with(mut out, status, std.json.PutStrOptions {})
+    if !message.is_empty() {
+        out.push_str(",\"msg\":")
+        std.json.push_str_with(mut out, message, std.json.PutStrOptions {})
+    }
+    if ping is .Some(ms) {
+        out.push_str(",\"ping\":")
+        out.push_u64(ms)
+    }
+    out.push_str("}")
+    out
+}
