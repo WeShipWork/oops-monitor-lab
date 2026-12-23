@@ -184,20 +184,50 @@ priv fn secure(move fd: std.os.Fd, name: tls.ServerName, roots: tls.TrustStore, 
         fail Fault.Failed("no random bytes")
     }
     let config = tls.ClientConfig { server_name: name.clone(), roots: roots.clone(), alpn: ["http/1.1"] }
-    let start = tls.io.Handshake.client_manual(config, move fd, tls.array32(seed), std.sys.Clock.wall())
-    loop (hs: tls.io.Handshake = start) {
-        let step = try { hs.advance()? } catch { e => fail tls_fault(e) }
+    let start = tls.TlsHandshake.client(config, tls.array32(seed), std.sys.Clock.wall())
+    loop (hs: tls.TlsHandshake = start, wire: tls.io.Wire = tls.io.Wire.new(move fd)) {
+        let step = try { wire.step_client_handshake(move hs)? } catch {
+            e => {
+                let _ = wire.flush()
+                wire.close()
+                fail tls_fault(e)
+            }
+        }
         match move step {
-            .Open { stream } => return stream
-            .Waiting { hs: next } => {
-                let events = if next.wants_write() { std.os.POLLOUT } else { std.os.POLLIN }
-                let waited = try await_ready(next.borrow_fd().raw_fd(), events, deadline)
-                if waited is .Err(why) {
-                    next.close()
+            .Established { session, peer } => {
+                let stream = tls.io.Stream.from_session(move wire, move session, peer.alpn)
+                if stream.flush() is .Failed(error) {
+                    stream.close()
+                    fail tls_fault(error)
+                }
+                return stream
+            }
+            .NeedMore { hs: next } => {
+                let pause = try shake(mut wire, deadline)
+                if pause is .Err(why) {
+                    let _ = next.abort()
+                    wire.close()
                     fail why
                 }
-                continue(next)
+                continue(next, wire)
             }
+        }
+    }
+}
+
+/// Sends what the handshake queued, then reads until one full record is here.
+priv fn shake(mut wire: tls.io.Wire, deadline: u64) needs { Web } fails { Fault } {
+    loop {
+        let sent = match wire.drain() {
+            .Ok(done) => done
+            .Err(error) => fail tls_fault(error)
+        }
+        if !wire.needs_recv() { return () }
+        match wire.receive() {
+            .Moved(_) => ()
+            .Blocked => await_ready(wire.borrow().raw_fd(), if sent { std.os.POLLIN } else { std.os.POLLIN | std.os.POLLOUT }, deadline)?
+            .Ended => fail Fault.Failed("TLS: the connection closed during the handshake")
+            .Failed(error) => fail tls_fault(error)
         }
     }
 }

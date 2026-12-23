@@ -167,7 +167,7 @@
     "detail": {
      "code": 0,
      "tunnels": 0,
-     "ms": 36.59529599999999,
+     "ms": 42.234504999999984,
      "status": "up"
     }
    },
@@ -176,7 +176,7 @@
     "detail": {
      "code": 0,
      "tunnels": 1,
-     "ms": 102.06118699999999,
+     "ms": 107.22215999999997,
      "status": "up"
     }
    },
@@ -211,7 +211,7 @@
    "hangingCheck": {
     "pass": true,
     "detail": {
-     "ms": 131.01861200000002,
+     "ms": 130.902987,
      "code": 1,
      "status": "down"
     }
@@ -261,15 +261,15 @@
    "liveBinary": {
     "pass": true,
     "detail": {
-     "ms": 251.42100200000004,
-     "early": 0.5727890000000002,
+     "ms": 251.08301500000005,
+     "early": 0.5368650000000343,
      "bytes": "0001ff0a656e64"
     }
    },
    "inheritedPipe": {
     "pass": true,
     "detail": {
-     "ms": 202.03745600000002,
+     "ms": 202.061147,
      "reported": 201,
      "code": 4
     }
@@ -287,7 +287,7 @@
      "code": 7,
      "killed": null,
      "sent": true,
-     "ms": 81.30077700000004
+     "ms": 81.23957199999995
     }
    },
    "trapSIGINT": {
@@ -296,7 +296,7 @@
      "code": 7,
      "killed": null,
      "sent": true,
-     "ms": 81.37574699999993
+     "ms": 81.34441299999992
     }
    },
    "trapSIGQUIT": {
@@ -305,7 +305,7 @@
      "code": 7,
      "killed": null,
      "sent": true,
-     "ms": 41.16396800000007
+     "ms": 81.35209400000008
     }
    },
    "trapSIGTERM": {
@@ -314,7 +314,7 @@
      "code": 7,
      "killed": null,
      "sent": true,
-     "ms": 41.70337600000016
+     "ms": 81.327043
     }
    },
    "failedReportKeepsExit": {

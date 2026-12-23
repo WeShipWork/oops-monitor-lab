@@ -11,7 +11,7 @@
    },
    "grandchildHoldsStderr": {
     "pass": true,
-    "detail": "exit=4 wall=211ms hb=211ms"
+    "detail": "exit=4 wall=208ms hb=207ms"
    },
    "childSignalExitCode": {
     "pass": true,
@@ -23,7 +23,7 @@
    },
    "stderrStreamsLive": {
     "pass": true,
-    "detail": "firstStderr=5ms"
+    "detail": "firstStderr=7ms"
    },
    "secretEnvScrubbed": {
     "pass": true,
@@ -39,15 +39,15 @@
    },
    "hungCheckTimeout": {
     "pass": true,
-    "detail": "exit=1 wall=807ms hb=down"
+    "detail": "exit=1 wall=804ms hb=down"
    },
    "hungHeartbeatTimeout": {
     "pass": true,
-    "detail": "exit=1 wall=406ms"
+    "detail": "exit=1 wall=405ms"
    },
    "lateReadinessRejected": {
     "pass": true,
-    "detail": "exit=1 wall=87ms hb=down"
+    "detail": "exit=1 wall=89ms hb=down"
    },
    "controlCharsJson": {
     "pass": true,
@@ -71,7 +71,7 @@
    },
    "untilElapsedPrecision": {
     "pass": true,
-    "detail": "reported=204ms wall=207ms"
+    "detail": "reported=210ms wall=215ms"
    }
   },
   "extra": {
@@ -167,7 +167,7 @@
     "detail": {
      "code": 0,
      "tunnels": 0,
-     "ms": 32.246166999999986,
+     "ms": 29.423000000000002,
      "status": "up"
     }
    },
@@ -176,7 +176,7 @@
     "detail": {
      "code": 0,
      "tunnels": 1,
-     "ms": 83.71145800000005,
+     "ms": 31.726833,
      "status": "up"
     }
    },
@@ -211,7 +211,7 @@
    "hangingCheck": {
     "pass": true,
     "detail": {
-     "ms": 133.93262500000003,
+     "ms": 133.96362500000004,
      "code": 1,
      "status": "down"
     }
@@ -261,16 +261,16 @@
    "liveBinary": {
     "pass": true,
     "detail": {
-     "ms": 263.51487499999996,
-     "early": 5.319083999999975,
+     "ms": 264.12433399999986,
+     "early": 5.5294999999999845,
      "bytes": "0001ff0a656e64"
     }
    },
    "inheritedPipe": {
     "pass": true,
     "detail": {
-     "ms": 208.87466700000004,
-     "reported": 206,
+     "ms": 211.1673330000001,
+     "reported": 207,
      "code": 4
     }
    },
@@ -287,7 +287,7 @@
      "code": 7,
      "killed": null,
      "sent": true,
-     "ms": 55.52304200000003
+     "ms": 52.33662500000014
     }
    },
    "trapSIGINT": {
@@ -296,7 +296,7 @@
      "code": 7,
      "killed": null,
      "sent": true,
-     "ms": 51.51424999999995
+     "ms": 51.85220800000002
     }
    },
    "trapSIGQUIT": {
@@ -305,7 +305,7 @@
      "code": 7,
      "killed": null,
      "sent": true,
-     "ms": 53.221000000000004
+     "ms": 51.62349999999992
     }
    },
    "trapSIGTERM": {
@@ -314,7 +314,7 @@
      "code": 7,
      "killed": null,
      "sent": true,
-     "ms": 52.964833
+     "ms": 54.215832999999975
     }
    },
    "failedReportKeepsExit": {

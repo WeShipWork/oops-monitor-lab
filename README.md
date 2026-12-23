@@ -107,6 +107,7 @@ Every client in part two passes all of them. In part one, the shell and Node.js 
 - **Files:** `SHA256SUMS` has the hashes of the files that we measured. Paths and linkers change some of them, so your files can differ by a few kilobytes.
 - **Paths:** we replaced the folder names of our machines in these files. We changed nothing else.
 - **First Blood client:** we kept its results, but not its source.
+- **Smaller Blood client:** our first tuned Blood client also carried the server half of Blood's `tls` package. The client now uses `Wire.step_client_handshake`, which made the file about 12% smaller. We then ran every client again. In `before-after-ping.json`, Blood is the client before this change. The `before-after-blood` files have the current one.
 
 Your numbers will differ. Compare clients within one session, not between machines.
 
